@@ -1,0 +1,5 @@
+# Reviewed findings of check_data_provenance.py, one key (file:check) per line.
+# Each reads the pre-correction tangram_cell_type of the spatial object on
+# purpose or in a diagnostic that no quoted number or shipped figure reads.
+# A new finding fails the check; so does a listed key that stops firing, so this
+# list only shrinks. Never add a key to make a commit pass: fix the read.

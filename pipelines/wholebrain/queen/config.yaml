@@ -1,0 +1,21 @@
+# Brain 1 (queen). Per-brain settings for ../wholebrain.smk.
+brain_id: "brain1"
+
+# `label`: no convert inputs (the queen's crops predate the pipeline).
+label_mem_mb: 8000
+label_runtime: 30
+
+# PASTE3 `align` (seed-consensus alignment, bimp_st.robust_align). --subsample is
+# the number of cells per section in each fit (10 seeds per adjacent pair, plus
+# extension seeds where fewer than 3 plans are proper); the transform is applied
+# to all cells. --replicate refits on disjoint seeds to report each section's
+# reproducibility (<output>_alignment_report.csv). scripts/atlas/robust_paste3_*.py
+# read --subsample, --max-rotation and --allow-90-rotation from this line.
+align_args: "--subsample 3000 --align-images --max-rotation 20 --replicate"
+align_mem_mb: 768000
+align_runtime: 1440  # minutes; CPU fits, about 20 s each
+
+render_color_by: "regions"
+
+convert_regions: []
+high_mem_regions: []

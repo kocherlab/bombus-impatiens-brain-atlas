@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "castes": {
+  "queen": {"sections": [
+   {"i": 0, "z": -0.1, "bounds": [-1.0, -1.0, 1.0, 1.0], "file": "queen/00.webp", "small": "queen/00-s.webp", "w": 1024, "h": 1024},
+   {"i": 13, "z": 0.1, "bounds": [-1.0, -1.0, 1.0, 1.0], "file": "queen/13.webp", "small": "queen/13-s.webp", "w": 1024, "h": 1024}
+  ]},
+  "worker": {"sections": [
+   {"i": 0, "z": 0.0, "bounds": [-1.0, -1.0, 1.0, 1.0], "file": "worker/00.webp", "small": "worker/00-s.webp", "w": 1024, "h": 1024}
+  ]}
+ },
+ "frame": {"pixel_um": 0.2125, "scale_um": 100.0, "z_mid_um": 100.0, "center_um": {"queen": [0.0, 0.0], "worker": [0.0, 0.0]}}
+}

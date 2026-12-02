@@ -1,0 +1,56 @@
+{
+ "built": "2026-11-24",
+ "checks": {
+  "counts_CentralBrain": {
+   "data": "a6fc5d3e6add5acdba3aeeb3c388a887",
+   "encoding": "csr_matrix",
+   "indices": "8bc0bb2c6b8045076c0a922d34ad7343",
+   "indptr": "ef7ed27edb77cb8c9c8935918c54ef8f",
+   "shape": [
+    53230,
+    10661
+   ]
+  },
+  "counts_OpticLobe": {
+   "data": "d1772263f74cc611c8266eee6258a577",
+   "encoding": "csr_matrix",
+   "indices": "2b93f81e7cfc0a906ecd61bc2da4f978",
+   "indptr": "1bb23f1f865a6975480a5e3042cdde85",
+   "shape": [
+    20233,
+    10481
+   ]
+  },
+  "data_key": "cluster_labels.UNRESOLVED_TYPE_KEY",
+  "label": "Unknown",
+  "n_CentralBrain": 53230,
+  "n_OpticLobe": 20233,
+  "n_combined": 73463,
+  "relabeled_CentralBrain": 1215,
+  "relabeled_OpticLobe": 0,
+  "relabeled_cluster": "CB_14",
+  "relabeled_nuclei": 1215,
+  "source_label": "Other"
+ },
+ "counts_compared": true,
+ "n_rows": 73463,
+ "script": "scripts/deposit/snrna_reference_labels.py",
+ "sources": {
+  "CentralBrain": {
+   "md5": "7f728e5e2c3945af46cf054ec19b27f0",
+   "mtime": "2026-11-24T17:04:21.008254-05:00",
+   "path": "out/clustering_and_annotation/BIMP_atlas_adata_qw_CentralBrain.h5ad",
+   "site_key": "snrna_source",
+   "size_bytes": 1842636385
+  },
+  "OpticLobe": {
+   "md5": "209f775dfab5b4b4598a202d67d9df41",
+   "mtime": "2026-06-22T17:40:13.354074-04:00",
+   "path": "out/clustering_and_annotation/BIMP_atlas_adata_qw_OpticLobe.h5ad",
+   "site_key": "snrna_source",
+   "size_bytes": 722712749
+  }
+ },
+ "table": "data/annotations/snrna_reference/labels.csv.gz",
+ "table_md5": "151fdd8a7a63ecda576869104e6c7806"
+}

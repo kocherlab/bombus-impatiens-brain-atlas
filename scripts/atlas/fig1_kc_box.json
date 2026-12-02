@@ -1,0 +1,43 @@
+{
+  "about": "Fig 1 panel C KC-IC selection box per brain, in the aligned registration frame (px, 0.2125 um each) of paths.ALIGNED_<BRAIN>. frame_key is bimp_st.robust_align.aligned_frame_key of the object the box was placed in; fig_atlas_overview.py refuses to draw the box in another frame (a promoted alignment) and checks n_cells / pct_in_kc_ic within the tolerances. Re-place and update this file after an alignment change. Placed 2026-11-21 in the seed-consensus frame (robust_s0-9) by carrying the box swept in the previous PASTE3 frame (queen x -3025..-1825, y 675..1875; worker x -1854..-1254, y 2363..2963; 2205 / 72.1% and 1030 / 79.3% there) to the new frame: same size and sections, positioned to maximise the Jaccard overlap with the cells the old box held (queen 0.93, 2126 of 2205 kept; worker 0.85, 946 of 1030). The worker box is not drawn (FOCAL_BRAIN is queen).",
+  "tolerance": {
+    "n_cells_rel": 0.02,
+    "pct_in_kc_ic_pp": 2.0
+  },
+  "queen": {
+    "x": [
+      -2850,
+      -1650
+    ],
+    "y": [
+      890,
+      2090
+    ],
+    "slices": [
+      14,
+      15,
+      16
+    ],
+    "n_cells": 2212,
+    "pct_in_kc_ic": 71.4,
+    "frame_key": "99bc7f6d8dcf3a34da7e8eb960e340b2"
+  },
+  "worker": {
+    "x": [
+      -1885,
+      -1285
+    ],
+    "y": [
+      2369,
+      2969
+    ],
+    "slices": [
+      19,
+      20,
+      21
+    ],
+    "n_cells": 1027,
+    "pct_in_kc_ic": 80.7,
+    "frame_key": "94b677ee4f3bd33cebf05bebab7e0d69"
+  }
+}

@@ -1,0 +1,9 @@
+{
+ "queen": [
+  {"i": 0, "slice_name": "output-XETG00151__0040240__Region_1__20251204__195014_1A", "cells_joined": 27402, "rigid_p95_px": 0.0, "rigid_rot_deg": 0.0, "dapi_r": 0.825, "dapi_shift_px": [0, 0], "dapi_shift_um": 0.0, "out_um_per_px": 3.559, "shipped": true},
+  {"i": 13, "slice_name": "output-XETG00151__0040240__Region_7__20251204__195015_7B", "cells_joined": 21031, "rigid_p95_px": 0.0, "rigid_rot_deg": 1.504, "dapi_r": 0.032, "dapi_shift_px": [-20, 39], "dapi_shift_um": 161.0, "out_um_per_px": 3.674, "shipped": true}
+ ],
+ "worker": [
+  {"i": 0, "slice_name": "output-XETG00151__0068401__Region_1__20260115__193900_1A", "cells_joined": 20547, "rigid_p95_px": 0.0, "rigid_rot_deg": -0.0, "dapi_r": 0.852, "dapi_shift_px": [0, 0], "dapi_shift_um": 0.0, "out_um_per_px": 2.654, "shipped": true}
+ ]
+}
