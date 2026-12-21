@@ -4512,7 +4512,6 @@ BIMP.ui = (function () {
   // unchanged. Measured genes only: inferred values are spread across cell types by the
   // mapping, so their overlap inside one cell would mean nothing.
   let coGenes = [];
-  const CO_MAX = 4;
   const comboList = () => [s.gene, ...coGenes];
   const comboName = () => comboList().map((i) => geneLabel(M.genes[i])).join(" + ");
   function syncCoButtons() {
@@ -4526,8 +4525,7 @@ BIMP.ui = (function () {
     if (s.mode !== 3 || s.gene < 0 || M.genes[s.gene].kind === "inferred") { coGenes = []; syncCoButtons(); selectGene(i); return; }
     if (i === s.gene) { if (!coGenes.length) return; s.gene = coGenes.shift(); }
     else if (coGenes.includes(i)) coGenes = coGenes.filter((j) => j !== i);
-    else if (comboList().length < CO_MAX) coGenes.push(i);
-    else return;
+    else coGenes.push(i);
     syncCoButtons(); selectGene(s.gene);
   }
   function loadGene(i) {
