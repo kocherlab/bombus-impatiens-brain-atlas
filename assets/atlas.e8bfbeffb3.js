@@ -381,6 +381,7 @@ void main(){
                                  : splitOf(uCasteFilter, caste));
   vec4 mv=uMV*vec4(p,1.0);
   gl_Position=uMVP*vec4(p,1.0);
+  float hov = 0.0;   // how near the pointer this cell is (home page): a soft highlight, nothing moves
   if(uPick==0 && (uWob>0.0 || uPtr.w>0.0) && gl_Position.w>0.0){
     vec2 asp=vec2(uAspect,1.0), ndc=gl_Position.xy/gl_Position.w;
     // seeded by where the cell is, not its index: the home sample and the full atlas number the
@@ -388,7 +389,7 @@ void main(){
     float hv=fract(sin(dot(aPos.xy, vec2(0.0127, 0.0311)))*43758.5453), q=uTime*(0.35+0.5*hv)+hv*6.2832;
     ndc+=uWob*vec2(sin(q)+0.5*sin(q*2.3+1.7), cos(q*0.9)+0.5*cos(q*1.9+0.4))/asp;
     vec2 dd=(ndc-uPtr.xy)*asp; float r=length(dd);
-    if(r<uPtr.z && r>1e-4){ float f=1.0-r/uPtr.z; ndc+=(dd/r)*uPtr.w*f*f*uPtr.z/asp; }
+    if(r<uPtr.z){ float f=1.0-r/uPtr.z; hov=f*f*(3.0-2.0*f)*uPtr.w; }
     gl_Position.xy=ndc*gl_Position.w;
   }
   float dist=max(-mv.z,0.05);
@@ -462,6 +463,7 @@ void main(){
   if(uPick==0 && gl_VertexID==uSelected){ col=vec3(1.0); gl_PointSize=max(gl_PointSize*3.0,10.0); }
   else if(uPick==0 && gl_VertexID==uHover){ col=mix(col,vec3(1.0),0.6); gl_PointSize*=2.2; }
   if(uPick==0) col=mix(col,uInkCol,uInk);   // the home page's ink, easing into the cell colours
+  if(uPick==0 && hov>0.0){ col=mix(col,vec3(1.0),0.45*hov); gl_PointSize*=1.0+0.7*hov; }   // the pointer's soft highlight
   vColor=vec4(col,1.0);
   vReveal=reveal;          // birth clock only — the FS spark keys off it
   vVis=vis*lodK;           // filtered-out cells fade out rather than vanish; so do thinned ones
@@ -3209,6 +3211,74 @@ void main(){
 BIMP.histo = BIMP.histology;
 
 ;
+/* ---- genesearch.js ---- */
+/* Gene-search matching and ranking, kept free of the DOM so it can be tested in node
+   (tests/test_gene_search.py runs it against viewer/gene_names.py, which mirrors it).
+
+   A query and a gene's text are compared after the same folding: lower case, accents
+   dropped (Krüppel -> kruppel), separators ignored (Kr-h1, krh1 and "KR H1" agree), and
+   Greek letters read either as their Latin initial (oct-β2R = oct-b2R) or spelled out
+   (oct-β2R = octbeta2R).
+
+   Ranking, best first: the gene's own label, then an exact alias / fly ortholog / id,
+   then a name starting with the query, then a word of the text starting with it, then
+   any substring. Ties go to the shorter label, then list order. */
+(function () {
+  const L = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "t", ι: "i", κ: "k", λ: "l", μ: "m",
+    ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "c", ψ: "p", ω: "o" };
+  const W = { α: "alpha", β: "beta", γ: "gamma", δ: "delta", ε: "epsilon", ζ: "zeta", η: "eta", θ: "theta",
+    ι: "iota", κ: "kappa", λ: "lambda", μ: "mu", ν: "nu", ξ: "xi", ο: "omicron", π: "pi", ρ: "rho",
+    σ: "sigma", ς: "sigma", τ: "tau", υ: "upsilon", φ: "phi", χ: "chi", ψ: "psi", ω: "omega" };
+  const GREEK = /[α-ω]/g;
+  const base = (s) => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const compact = (s) => s.replace(/[^a-z0-9]+/g, "");
+  const spaced = (s) => s.replace(/[^a-z0-9]+/g, " ").trim();
+  // the two foldings of one string: Greek as Latin initials, Greek spelled out
+  function fold(s) {
+    const t = base(s);
+    return [t.replace(GREEK, (c) => L[c]), t.replace(GREEK, (c) => W[c])];
+  }
+  function query(raw) {
+    const [a, b] = fold(raw);
+    return { c: [compact(a), compact(b)], s: [spaced(a), spaced(b)] };
+  }
+  // names: the label first, then aliases, fly symbols and ids; hay: all the searchable text
+  function prepare(names, hay) {
+    const nm = names.map((t) => fold(t).map(compact));
+    const hs = fold(hay).map(spaced);
+    return { nm, hs };
+  }
+  function matches(p, q) {
+    if (!q.c[0]) return true;
+    for (let f = 0; f < 2; f++) {
+      if (q.s[f] && p.hs[f].includes(q.s[f])) return true;
+      if (q.c[f] && p.nm.some((n) => n[f].includes(q.c[f]))) return true;
+    }
+    return false;
+  }
+  function rank(p, q) {
+    let best = 4;
+    for (let f = 0; f < 2; f++) {
+      const c = q.c[f];
+      if (!c) continue;
+      let r = 4;
+      if (p.nm[0][f] === c) r = 0;
+      else if (p.nm.some((n) => n[f] === c)) r = 1;
+      else if (p.nm.some((n) => n[f].startsWith(c))) r = 2;
+      else if ((" " + p.hs[f]).includes(" " + q.s[f])) r = 3;
+      if (r < best) best = r;
+    }
+    return best;
+  }
+  const api = { fold, query, prepare, matches, rank };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else {
+    window.BIMP = window.BIMP || {};
+    BIMP.genesearch = api;
+  }
+})();
+
+;
 /* ---- ui.js ---- */
 /* Panels: color-by / caste / region multi-select / sliders / auto-orbit, grouped
    cell-type legend with hover-isolate, gene picker, and the click inspector.
@@ -4299,33 +4369,26 @@ BIMP.ui = (function () {
     "bimp_v4.3_009257": "tk tachykinin",
     "bimp_v4.3_005730": "snpf short neuropeptide f",
   };
-  // label, description, aliases, and the id with and without its "bimp_v4.3_" prefix, so
-  // "009248" finds bimp_v4.3_009248; all lower-cased (the query is too)
-  const hayOf = (x) => (geneLabel(x) + " " + (x.desc || "") + " " + (GENE_ALIASES[x.id] || "") + " " +
-    (x.aliases || []).join(" ") + " " + (x.fly || "") + " " +
-    x.id + " " + String(x.id).replace(/^bimp_v[\d.]+_/i, "")).toLowerCase();
-  let _hay = null;
-  function geneHay(g, i) {
-    if (!_hay || _hay.length !== (M.genes || []).length) _hay = (M.genes || []).map(hayOf);
-    return i != null ? _hay[i] : hayOf(g);
-  }
-  // how well a gene answers a query, for ordering the hits (lower is better): its own name,
-  // then an exact alias or fly ortholog (export's gene_names.py: Met, gce, mblk-1...), then a
-  // name starting with the query, then a word in its text that does, then any substring.
-  // Without it "met" lists hundreds of methyltransferases ahead of Met itself.
-  const namesOf = (x) => [geneLabel(x), ...(x.aliases || []), ...String(x.fly || "").split("/"),
-    x.id, String(x.id).replace(/^bimp_v[\d.]+_/i, "")]
-    .map((t) => String(t).toLowerCase());
-  let _names = null;
-  function geneRank(i, q) {
+  // Matching and ranking live in genesearch.js (folding of case, accents, separators and Greek
+  // letters; own name, then exact alias, then prefix, then word, then substring). A gene's names
+  // are its label, aliases, fly ortholog symbols and its id with and without the "bimp_v4.3_"
+  // prefix, so "009248" finds bimp_v4.3_009248; the hay adds the description.
+  const GS = BIMP.genesearch;
+  let _prep = null;
+  function geneProps(i) {
     const genes = M.genes || [];
-    if (!_names || _names.length !== genes.length) _names = genes.map(namesOf);
-    const nm = _names[i];
-    if (nm[0] === q) return 0;
-    if (nm.includes(q)) return 1;
-    if (nm.some((t) => t.startsWith(q))) return 2;
-    return (" " + geneHay(genes[i], i)).includes(" " + q) ? 3 : 4;
+    if (!_prep || _prep.length !== genes.length) {
+      _prep = genes.map((x) => GS.prepare(
+        [geneLabel(x), ...(x.aliases || []), ...String(x.fly || "").split("/"), x.id,
+          String(x.id).replace(/^bimp_v[\d.]+_/i, "")],
+        geneLabel(x) + " " + (x.desc || "") + " " + (GENE_ALIASES[x.id] || "") + " " +
+          (x.aliases || []).join(" ") + " " + (x.fly || "") + " " + x.id + " " +
+          String(x.id).replace(/^bimp_v[\d.]+_/i, "")));
+    }
+    return _prep[i];
   }
+  const geneMatches = (i, q) => GS.matches(geneProps(i), q);
+  const geneRank = (i, q) => GS.rank(geneProps(i), q);
   // where a gene's values come from, as one glyph before its name (key under the filter):
   // filled = measured on the Xenium panel, ring = Tangram-inferred, dashed ring = inferred
   // with little spatial signal. The full wording is the row's tooltip.
@@ -4356,14 +4419,15 @@ BIMP.ui = (function () {
     if (geneFilter === "inferred") return g.kind === "inferred";
     return true;
   }
-  function renderGeneList(q) {
+  function renderGeneList(text) {
+    const q = text ? GS.query(text) : null;
     const list = $("gene-list"); list.innerHTML = "";
     const genes = M.genes || [];
     // indices passing filter+query
     const idxs = [];
     for (let i = 0; i < genes.length; i++) {
       if (!geneMatchesFilter(genes[i])) continue;
-      if (q && !geneHay(genes[i], i).includes(q)) continue;
+      if (q && !geneMatches(i, q)) continue;
       idxs.push(i);
     }
     // On the empty "All" view, surface some inferred genes so their badges are
@@ -4371,7 +4435,8 @@ BIMP.ui = (function () {
     let order = idxs;
     if (q) {
       const rank = new Map(idxs.map((i) => [i, geneRank(i, q)]));
-      order = idxs.slice().sort((a, b) => rank.get(a) - rank.get(b) || a - b);
+      order = idxs.slice().sort((a, b) => rank.get(a) - rank.get(b) ||
+        geneLabel(genes[a]).length - geneLabel(genes[b]).length || a - b);
     }
     if (!q && geneFilter === "all") {
       const meas = idxs.filter((i) => genes[i].kind !== "inferred");
@@ -4418,8 +4483,8 @@ BIMP.ui = (function () {
         // smart prefetch: if the search narrows to a single gene, start loading it
         const genes = M.genes || [];
         if (q.length >= 2) {
-          const hits = [];
-          for (let i = 0; i < genes.length && hits.length < 2; i++) if (geneMatchesFilter(genes[i]) && geneHay(genes[i], i).includes(q)) hits.push(i);
+          const qq = GS.query(q), hits = [];
+          for (let i = 0; i < genes.length && hits.length < 2; i++) if (geneMatchesFilter(genes[i]) && geneMatches(i, qq)) hits.push(i);
           if (hits.length === 1) prefetchGene(hits[0]);
         }
       }, 90);
@@ -5178,7 +5243,7 @@ window.BIMP = window.BIMP || {};
   const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const T = { tp: introGone ? 1 : 0, dir: 0, slot: "none", heroKeys: null, pendingFull: null, atlasPose: null, heroData: null,
-    secs: 2.2, secsBack: 3.0, onDone: null, ptrK: 0, ptr: [0, 0], visible: true, bu: 0, ba: 0, bb: 0, bLast: 0, homeP: 0 };
+    secs: 2.2, secsBack: 3.0, onDone: null, ptrK: 0, ptr: [0, 0], ptrS: [0, 0], visible: true, bu: 0, ba: 0, bb: 0, bLast: 0, homeP: 0 };
   // the home build: all cells over BUILD_S on a smoothstep; on a slow link the sample first, in the
   // reveal's first BUILD_H
   const BUILD_S = 5.5, BUILD_H = 0.4, BUILD_WAIT = 2500;
@@ -5310,15 +5375,17 @@ window.BIMP = window.BIMP || {};
       // data.hx), and they sprinkle in with the section's cells and out again on the way back.
       if (home && T.slot === "hero" && T.bu >= 1 && HERO.nSection) {
         const want = cutting && cur.thin >= CELLS_AT ? 2 : 1;
-        S.secP += (want - S.secP) * (still.matches ? 1 : 1 - Math.exp(-dt / 0.35));
+        S.secP += (want - S.secP) * (still.matches ? 1 : 1 - Math.exp(-dt / (narrow.matches ? 0.2 : 0.35)));
         if (Math.abs(want - S.secP) < 0.002) S.secP = want;
         if (S.secP !== S.secDrawn) { S.secDrawn = S.secP; R.setProgress(S.secP); }
       }
       const thinGoal = cutting ? g.thin : (now - (S.maskAt || 0) > 550 ? 0 : cur.thin);
       // the section: the slab's half-thickness eases between the whole depth and one plane, on a
       // log scale so the last few sections fall away as smoothly as the first
-      // the cut runs on a slower clock than the camera, so the three beats have time to read
-      cur.thin += (thinGoal - cur.thin) * (still.matches ? 1 : 1 - Math.exp(-dt / (leaving ? 0.18 : 0.6)));
+      // the cut runs on a slower clock than the camera, so the three beats have time to read; on a phone a step
+      // is one screen of scroll and the card covers the lower half of the brain, so the beats run faster (a flick
+      // reached the last step ~2 s before the cells were back)
+      cur.thin += (thinGoal - cur.thin) * (still.matches ? 1 : 1 - Math.exp(-dt / (leaving ? 0.18 : narrow.matches ? 0.32 : 0.6)));
       // Eased values land exactly once close: an approach that never arrives kept moving the
       // section's band by hairs every frame, and cells at its edge blinked between the renderer's
       // two passes. A settled view is now truly still.
@@ -5377,12 +5444,13 @@ window.BIMP = window.BIMP || {};
       if ("IntersectionObserver" in window) new IntersectionObserver((es) => { T.visible = es[0].isIntersecting; }).observe(heroBox);
       const intro = document.getElementById("intro");
       const point = (e) => {
+        if (e.pointerType === "touch") { T.ptrOn = false; return; }   // no hover on a touch screen
         const r = heroRect();
         T.ptr = [((e.clientX - r.x) / r.w) * 2 - 1, 1 - ((e.clientY - r.y) / r.h) * 2];
-        T.ptrOn = e.clientX > r.x - 60 && e.clientX < r.x + r.w + 60 && e.clientY > r.y - 60 && e.clientY < r.y + r.h + 60;
+        if (!T.ptrOn) T.ptrS = T.ptr.slice();   // appear where the pointer is, not sliding in from the last place
+        T.ptrOn = e.clientX > r.x && e.clientX < r.x + r.w && e.clientY > r.y && e.clientY < r.y + r.h;
       };
       intro.addEventListener("pointermove", point, { passive: true });
-      intro.addEventListener("pointerdown", point, { passive: true });
       intro.addEventListener("pointerleave", () => { T.ptrOn = false; });
       requestAnimationFrame(frame);
     } catch (e) { console.warn("hero:", e); }
@@ -5421,8 +5489,11 @@ window.BIMP = window.BIMP || {};
     L.scaffold = 1 - kCol;
     L.birthHash = 0;   // the even sprinkle is in the full tier's birth times now (renderer upload opts.half)   // the story's swap to the full cells: an even sprinkle, not a second radial entrance   // the home story highlights regions over a grey scaffold; the atlas filters as before
     L.wob = 0.011 * (1 - kCol) * (1 - story.cur.thin);   // the home brain's drift, stilled for the section
-    T.ptrK += ((T.ptrOn && T.tp === 0 ? 1 : 0) - T.ptrK) * 0.08;
-    L.ptr[0] = T.ptr[0]; L.ptr[1] = T.ptr[1]; L.ptr[2] = 0.2; L.ptr[3] = 0.5 * T.ptrK;
+    // the pointer lights the cells under it (shaders.js hov): a small soft spot that follows it, easing
+    // in and out, and nothing moves
+    T.ptrK += ((T.ptrOn && T.tp === 0 ? 1 : 0) - T.ptrK) * 0.1;
+    T.ptrS[0] += (T.ptr[0] - T.ptrS[0]) * 0.25; T.ptrS[1] += (T.ptr[1] - T.ptrS[1]) * 0.25;
+    L.ptr[0] = T.ptrS[0]; L.ptr[1] = T.ptrS[1]; L.ptr[2] = 0.1; L.ptr[3] = T.ptrK;
     L.sizeMul = lerp(0.42 * (1 - 0.35 * story.cur.thin), 1, e);   // over the DAPI the section's cells are drawn finer, so the tissue shows between them
     // load in order: the page's text first, then the brain fades up once its cells are in
     // the brain fades up just after the page's entrance starts (intro-stipple.js sets READY_AT),
@@ -5784,7 +5855,11 @@ window.BIMP = window.BIMP || {};
     if (gl) {
       if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192) why.push("small GPU");
       const d = gl.getExtension("WEBGL_debug_renderer_info");
-      if (d && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)))) why.push("software GL");
+      const rend = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : "";
+      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(rend)) why.push("software GL");
+      // integrated Intel graphics (UHD, HD, Iris) share memory with the CPU and cannot fill 1.3M points
+      // at a steady frame rate: the sample is smooth there, and "Load all cells" still upgrades it
+      else if (/intel.*(uhd|hd graphics|iris)/i.test(rend)) why.push("integrated GPU");
     }
     return why.length ? { tier: "lite", why: why.join(", ") } : { tier: "full", why: "capable device" };
   }
