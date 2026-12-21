@@ -4405,10 +4405,13 @@ BIMP.ui = (function () {
       `<div class="gi-main"><span class="gi-name">${geneLabel(g)}${FOCAL.has(g.symbol) ? `<span class="rank" title="discussed in the manuscript">★</span>` : ""}</span>` +
       `<span class="gi-id">${geneIdText(g)}</span>` +
       (sub ? `<span class="gi-desc">${sub}</span>` : "") + `</div>` +
+      (g.kind !== "inferred" ? `<button class="gi-add" tabindex="-1" aria-pressed="${coGenes.includes(i)}" title="Combine with the current gene: show cells with all of them" aria-label="Combine ${geneLabel(g)}">+</button>` : "") +
       `<button class="gi-info" tabindex="-1" aria-label="Gene details">ⓘ</button>`;
     // no tooltip over the whole row: it repeated the name, id and description already shown; the
     // source wording sits on the glyph alone
-    it.addEventListener("click", () => selectGene(i));
+    it.addEventListener("click", () => { coGenes = []; syncCoButtons(); selectGene(i); });
+    const add = it.querySelector(".gi-add");
+    if (add) add.addEventListener("click", (e) => { e.stopPropagation(); toggleCo(i); });
     it.addEventListener("mouseenter", () => prefetchGene(i));   // smart prefetch on hover
     it.querySelector(".gi-info").addEventListener("click", (e) => { e.stopPropagation(); openGeneModal(i); });
     return it;
@@ -4500,19 +4503,69 @@ BIMP.ui = (function () {
     _prefetching.add(i);
     decode.fetchGene((M.genesBase || window.__BIMP_SRC__) + g.file, M.gzip, { bits: g.bits, n: M.n }).then((arr) => {
       (DATA.genes || (DATA.genes = []))[i] = arr;
-      if (s.gene === i && s.mode === 3) { R.setGene(arr); $("gene-hint").style.display = "none"; }
+      if (s.gene === i && s.mode === 3 && !coGenes.length) { R.setGene(arr); $("gene-hint").style.display = "none"; }
     }).catch(() => {}).finally(() => _prefetching.delete(i));
   }
+  // ---- co-expression: several measured genes at once ------------------------------
+  // s.gene is the first; coGenes are those added with "+". Each cell gets the share of the
+  // chosen genes it has a transcript of (0 none … 255 all), which the gene colouring draws
+  // unchanged. Measured genes only: inferred values are spread across cell types by the
+  // mapping, so their overlap inside one cell would mean nothing.
+  let coGenes = [];
+  const CO_MAX = 4;
+  const comboList = () => [s.gene, ...coGenes];
+  const comboName = () => comboList().map((i) => geneLabel(M.genes[i])).join(" + ");
+  function syncCoButtons() {
+    document.querySelectorAll("#gene-list .gene-item").forEach((it) => {
+      const add = it.querySelector(".gi-add");
+      if (add) add.setAttribute("aria-pressed", String(coGenes.includes(+it.dataset.i)));
+    });
+  }
+  function toggleCo(i) {
+    // nothing to combine with yet (or an inferred gene is showing): just show this one
+    if (s.mode !== 3 || s.gene < 0 || M.genes[s.gene].kind === "inferred") { coGenes = []; syncCoButtons(); selectGene(i); return; }
+    if (i === s.gene) { if (!coGenes.length) return; s.gene = coGenes.shift(); }
+    else if (coGenes.includes(i)) coGenes = coGenes.filter((j) => j !== i);
+    else if (comboList().length < CO_MAX) coGenes.push(i);
+    else return;
+    syncCoButtons(); selectGene(s.gene);
+  }
+  function loadGene(i) {
+    if (DATA.genes && DATA.genes[i]) return Promise.resolve(DATA.genes[i]);
+    return decode.fetchGene((M.genesBase || window.__BIMP_SRC__) + M.genes[i].file, M.gzip, { bits: M.genes[i].bits, n: M.n })
+      .then((arr) => { (DATA.genes || (DATA.genes = []))[i] = arr; return arr; });
+  }
+  function applyCombo() {
+    const ids = comboList(), want = ids.join(","), hint = $("gene-hint");
+    hint.style.display = "block"; hint.textContent = "loading genes…";
+    Promise.all(ids.map(loadGene)).then((arrs) => {
+      if (comboList().join(",") !== want) return;   // the choice changed while loading
+      const n = arrs[0].length, k = arrs.length, out = new Uint8Array(n);
+      for (let c = 0; c < n; c++) {
+        let hit = 0;
+        for (let j = 0; j < k; j++) if (arrs[j][c] > 0) hit++;
+        out[c] = Math.round(255 * hit / k);
+      }
+      coData = { key: want, arrs, out };
+      R.setGene(out);
+      hint.style.display = "none";
+      setScaleUI(1, true, 0);
+    }).catch(() => { hint.textContent = "gene load failed"; });
+  }
+  let coData = null;
   function selectGene(i) {
     s.gene = i;
+    if (M.genes[i].kind === "inferred") coGenes = [];
+    coGenes = coGenes.filter((j) => j !== i);
     userScale = false;   // each gene re-adopts its own auto scale
     document.querySelectorAll("#gene-list .gene-item").forEach((it) =>
       it.setAttribute("aria-selected", String(+it.dataset.i === i)));
     const g = M.genes[i];
     const tag = g.kind === "inferred" ? (g.flat ? " · inferred (low signal)" : " · inferred") : "";
-    $("cb-cap").textContent = "expression · " + geneLabel(g) + tag;
+    $("cb-cap").textContent = coGenes.length ? "co-expression · " + comboName() : "expression · " + geneLabel(g) + tag;
     updatePeekKey(); writeUrl();
     const hint = $("gene-hint");
+    if (coGenes.length && BIMP.fullReady) { applyCombo(); return; }
     if (DATA.genes && DATA.genes[i]) {
       applyGene(DATA.genes[i]); hint.style.display = "none";
     } else if (M.mode === "fetch" && M.genes[i].file && BIMP.fullReady) {
@@ -4557,18 +4610,21 @@ BIMP.ui = (function () {
   function updateCastePrev() {
     const box = $("cb-caste");
     if (!box) return;
-    const arr = s.mode === 3 && s.gene >= 0 && DATA.genes ? DATA.genes[s.gene] : null;
+    const combo = coGenes.length && coData && coData.key === comboList().join(",") && coData.out.length === DATA.n ? coData : null;
+    const arr = s.mode === 3 && s.gene >= 0 && DATA.genes ? (combo ? combo.out : DATA.genes[s.gene]) : null;
     if (!arr || !DATA.caste || !DATA.n) { box.classList.remove("show"); return; }
     box.classList.add("show");
     const cc = activeCodes();
-    const sig = [s.gene, s.regionMask, geneLoUser.toFixed(3), codesVer,
+    const hd = $("cbc-label");
+    if (hd) hd.textContent = combo ? "Cells with all " + combo.arrs.length + " genes" : "Cells expressing";
+    const sig = [s.gene, combo ? combo.key : "", s.regionMask, geneLoUser.toFixed(3), codesVer,
       Array.prototype.join.call(s.visible, "")].join("|");
     if (sig === _prevSig) return;
     _prevSig = sig;
     // "Expressing" means above the colour-window FLOOR, not merely nonzero, so the number
     // keeps describing what is actually lit on screen as you raise the floor. At the
     // default floor of 0 the two coincide.
-    const thr = geneLoUser * 255;
+    const thr = combo ? 254 : geneLoUser * 255;
     const rm = s.regionMask, vis = s.visible, caste = DATA.caste, reg = DATA.region;
     let dQ = 0, eQ = 0, dW = 0, eW = 0;
     for (let i = 0, n = DATA.n; i < n; i++) {
@@ -4584,6 +4640,7 @@ BIMP.ui = (function () {
     $("cbc-q-bar").style.width = (100 * pQ / top) + "%";
     $("cbc-w-bar").style.width = (100 * pW / top) + "%";
     const note = $("cbc-note");
+    if (combo) { note.innerHTML = chanceNote(combo, cc, pQ, pW); return; }
     const where = rm !== 0 ? ", within the selected regions" : "";
     const hi = pQ >= pW ? "queen" : "worker";
     if (!dQ || !dW) {
@@ -4603,6 +4660,25 @@ BIMP.ui = (function () {
         : "<b>" + ratio.toFixed(1) + "×</b> the share of cells in the " + hi + where;
     }
   }
+  // Co-expression rises with each gene's own prevalence and with transcripts per cell, so a
+  // higher share in one caste is not by itself more co-expression. Set it beside what the
+  // single-gene shares would give if the genes were independent within that caste.
+  function chanceNote(combo, cc, pQ, pW) {
+    const k = combo.arrs.length, rm = s.regionMask, vis = s.visible, caste = DATA.caste, reg = DATA.region;
+    const tot = [0, 0], hit = [new Array(k).fill(0), new Array(k).fill(0)];
+    for (let i = 0, n = DATA.n; i < n; i++) {
+      if (rm !== 0 && (reg[i] & rm) === 0) continue;
+      if (vis[cc[i]] < 0.5) continue;
+      const c = caste[i] === 0 ? 0 : 1;
+      tot[c]++;
+      for (let j = 0; j < k; j++) if (combo.arrs[j][i] > 0) hit[c][j]++;
+    }
+    const line = (c, p, who) => {
+      const exp = tot[c] ? hit[c].reduce((a, h) => a * (h / tot[c]), 1) : 0;
+      return who + " " + (exp > 0 ? "<b>" + (p / exp).toFixed(2) + "×</b> chance" : "—");
+    };
+    return line(0, pQ, "queen") + " · " + line(1, pW, "worker");
+  }
   function setScaleUI(hi, auto, lo) {
     lo = Math.max(0, Math.min(lo == null ? geneLoUser : lo, hi - 0.04));
     geneLoUser = lo;
@@ -4614,8 +4690,8 @@ BIMP.ui = (function () {
     // the colourbar's end labels show the window actually in force
     const g = s.gene >= 0 && M.genes ? M.genes[s.gene] : null;
     const unit = (v) => (g ? (v * g.hi).toFixed(1) : v.toFixed(2));
-    const loLab = $("cb-lo-lab"); if (loLab) loLab.textContent = lo > 0 ? unit(lo) : "low";
-    $("cb-hi-lab").textContent = auto ? "high" : unit(hi);
+    const loLab = $("cb-lo-lab"); if (loLab) loLab.textContent = coGenes.length ? "none" : lo > 0 ? unit(lo) : "low";
+    $("cb-hi-lab").textContent = coGenes.length ? "all" : auto ? "high" : unit(hi);
     R.setGeneRange(lo, hi);
     scheduleCastePrev();   // "expressing" is defined against the floor, so it moves with it
   }

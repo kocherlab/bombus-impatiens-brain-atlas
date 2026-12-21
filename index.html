@@ -26,7 +26,7 @@
 <link rel="preload" href="assets/fonts/alegreya-sans-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/alegreya-sans-sc-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/alegreya-400i.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/atlas.e8bfbeffb3.js" as="script" fetchpriority="low">
+<link rel="preload" href="assets/atlas.d82c3252ce.js" as="script" fetchpriority="low">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -298,6 +298,10 @@ body.histo-on #layers-histo{display:block}
 .gg-m{background:currentColor}
 .gg-i{border:1.25px solid currentColor}
 .gg-f{border:1.25px dashed currentColor}
+.gene-item .gi-add{flex:none;width:20px;height:20px;border:1px solid var(--faint);border-radius:50%;background:none;color:var(--muted);font:14px/16px var(--mono);cursor:pointer;padding:0}
+.gene-item .gi-add[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gene-item[aria-selected="true"] .gi-add{color:var(--bg);border-color:var(--bg)}
+.gene-co-hint{font-size:11px;line-height:15px;color:var(--faint);margin:2px 0 4px}
 .gene-item>.gg{color:var(--muted);margin-top:4px;align-self:flex-start}
 .gene-item[aria-selected="true"]>.gg{color:var(--bg)}
 .gene-item{justify-content:flex-start}
@@ -1479,6 +1483,7 @@ html.atlas-boot #app > :not(#gl):not(#masthead):not(#vignette){opacity:0;pointer
         <button class="info-dot" data-info="genes" aria-label="About measured and inferred genes">ⓘ</button>
       </div>
       <div id="gene-key"><span><i class="gg gg-m"></i>measured</span><span><i class="gg gg-i"></i>inferred</span><span><i class="gg gg-f"></i>low spatial signal</span></div>
+      <div class="gene-co-hint">+ combines measured genes: cells with all of them are brightest.</div>
       <input id="gene-search" type="text" placeholder="Search gene or BIMP id" spellcheck="false" autocomplete="off">
       <div id="gene-hint">Gene expression arrives with the full atlas.</div>
       <div id="gene-list"></div>
@@ -1524,7 +1529,7 @@ html.atlas-boot #app > :not(#gl):not(#masthead):not(#vignette){opacity:0;pointer
       <!-- The caste comparison the colour ramp physically cannot make. See updateCastePrev()
            in ui.js for why: the difference is in how many cells express, not how brightly. -->
       <div id="cb-caste">
-        <div class="cbc-hd">Cells expressing<button class="info-dot" data-info="prevalence" aria-label="About these percentages">ⓘ</button></div>
+        <div class="cbc-hd"><span id="cbc-label">Cells expressing</span><button class="info-dot" data-info="prevalence" aria-label="About these percentages">ⓘ</button></div>
         <div class="cbc-row"><span class="k">queen</span><span class="b"><i id="cbc-q-bar"></i></span><span class="v" id="cbc-q">—</span></div>
         <div class="cbc-row"><span class="k">worker</span><span class="b"><i id="cbc-w-bar"></i></span><span class="v" id="cbc-w">—</span></div>
         <div class="cbc-note" id="cbc-note"></div>
@@ -1817,7 +1822,7 @@ html.atlas-boot #app > :not(#gl):not(#masthead):not(#vignette){opacity:0;pointer
   </main>
 </div>
 
-<script>window.__BIMP_SRC__ = "./data/"; window.__BIMP_ATLAS__ = "assets/atlas.e8bfbeffb3.js";</script>
+<script>window.__BIMP_SRC__ = "./data/"; window.__BIMP_ATLAS__ = "assets/atlas.d82c3252ce.js";</script>
 <script>window.__BIMP_HERO__ = {"file":"base-hero.bin","n":72367,"offsets":{"x":[0,144734,"int16"],"y":[144734,144734,"int16"],"z":[289468,144734,"int16"],"celltype":[434202,72367,"uint8"],"celltyperaw":[506569,72367,"uint8"],"celltypecanon":[578936,72367,"uint8"],"caste":[651303,72367,"uint8"],"conf":[723670,72367,"uint8"],"region":[796037,72367,"uint8"],"umapx":[868404,72367,"uint8"],"umapy":[940771,72367,"uint8"],"ltkc1":[1013138,72367,"uint8"],"ltkc2":[1085505,72367,"uint8"],"ltkc3":[1157872,72367,"uint8"],"kctype":[1230239,72367,"uint8"],"kcprob":[1302606,72367,"uint8"],"hx":[1374973,72367,"uint8"]},"gzip":true,"secZ":-338,"baseBytes":11092416,"nSection":22367,"nQueen":686105,"regions":{"in_kc_ic":0,"in_kc_nc":1,"in_kc_oc":2,"in_lamina":3,"in_medulla":4,"in_lobula":5,"in_al":6,"in_central_complex":7},"regionDefs":[{"key":"in_kc_ic","bit":0},{"key":"in_kc_nc","bit":1},{"key":"in_kc_oc","bit":2},{"key":"in_lamina","bit":3},{"key":"in_medulla","bit":4},{"key":"in_lobula","bit":5},{"key":"in_al","bit":6},{"key":"in_central_complex","bit":7}],"ltkc":{"colors":["#0B775E","#5B4C7C","#F2300F"]},"canonColors":["#C8781E","#2F4E96","#48A6C9","#8E1F3A","#2E8B8B","#5E5047","#B94FA0","#ABABAB","#3E4552"],"box":[-0.956358531449324,-0.8497573778496659,1,0.8816492202520829],"aspect":1.1299};</script>
 <script>window.__BIMP_LITE_IDX__ = {"file":"base-lite.idx","n":100000,"of":"pages-1300192-9710-r1201g"};</script>
 <script>
