@@ -54,7 +54,7 @@ exports, Cloudflare hosting for genes and tiles, the gh-pages script, the smoke 
 
 ## Architecture
 
-No bundler (the npm registry is unavailable in this environment), so the source
+No bundler and no npm dependencies, so the source
 is a set of plain IIFE modules that publish to a single `window.BIMP` namespace
 and load in dependency order. `build.mjs` inlines them by concatenation — a
 reliable string join with no transformation — so **what the tests load is byte-
@@ -100,8 +100,8 @@ node viewer/test/shots.mjs --build
 
 ### The test framework, without npm
 
-The npm registry is blocked here, so there is no Vitest/Playwright install.
-Instead `test/run.mjs` drives the Chromium that ships in the Playwright browser
+The tests need no npm packages (no Vitest or Playwright install):
+`test/run.mjs` drives the Chromium that ships in the Playwright browser
 cache directly via its CLI (`--use-angle=swiftshader` for software WebGL,
 `--dump-dom` + `--screenshot`). The page exposes `BIMP.selfTest()`, which runs a
 real GL pass — renders, reads back pixels, GPU-picks the center cell, recolors by
