@@ -133,7 +133,7 @@ window.BIMP = window.BIMP || {};
   const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const T = { tp: introGone ? 1 : 0, dir: 0, slot: "none", heroKeys: null, pendingFull: null, atlasPose: null, heroData: null,
-    secs: 2.2, secsBack: 3.0, onDone: null, ptrK: 0, ptr: [0, 0], visible: true, bu: 0, ba: 0, bb: 0, bLast: 0, homeP: 0 };
+    secs: 2.2, secsBack: 3.0, onDone: null, ptrK: 0, ptr: [0, 0], ptrS: [0, 0], visible: true, bu: 0, ba: 0, bb: 0, bLast: 0, homeP: 0 };
   // the home build: all cells over BUILD_S on a smoothstep; on a slow link the sample first, in the
   // reveal's first BUILD_H
   const BUILD_S = 5.5, BUILD_H = 0.4, BUILD_WAIT = 2500;
@@ -265,15 +265,17 @@ window.BIMP = window.BIMP || {};
       // data.hx), and they sprinkle in with the section's cells and out again on the way back.
       if (home && T.slot === "hero" && T.bu >= 1 && HERO.nSection) {
         const want = cutting && cur.thin >= CELLS_AT ? 2 : 1;
-        S.secP += (want - S.secP) * (still.matches ? 1 : 1 - Math.exp(-dt / 0.35));
+        S.secP += (want - S.secP) * (still.matches ? 1 : 1 - Math.exp(-dt / (narrow.matches ? 0.2 : 0.35)));
         if (Math.abs(want - S.secP) < 0.002) S.secP = want;
         if (S.secP !== S.secDrawn) { S.secDrawn = S.secP; R.setProgress(S.secP); }
       }
       const thinGoal = cutting ? g.thin : (now - (S.maskAt || 0) > 550 ? 0 : cur.thin);
       // the section: the slab's half-thickness eases between the whole depth and one plane, on a
       // log scale so the last few sections fall away as smoothly as the first
-      // the cut runs on a slower clock than the camera, so the three beats have time to read
-      cur.thin += (thinGoal - cur.thin) * (still.matches ? 1 : 1 - Math.exp(-dt / (leaving ? 0.18 : 0.6)));
+      // the cut runs on a slower clock than the camera, so the three beats have time to read; on a phone a step
+      // is one screen of scroll and the card covers the lower half of the brain, so the beats run faster (a flick
+      // reached the last step ~2 s before the cells were back)
+      cur.thin += (thinGoal - cur.thin) * (still.matches ? 1 : 1 - Math.exp(-dt / (leaving ? 0.18 : narrow.matches ? 0.32 : 0.6)));
       // Eased values land exactly once close: an approach that never arrives kept moving the
       // section's band by hairs every frame, and cells at its edge blinked between the renderer's
       // two passes. A settled view is now truly still.
@@ -332,12 +334,13 @@ window.BIMP = window.BIMP || {};
       if ("IntersectionObserver" in window) new IntersectionObserver((es) => { T.visible = es[0].isIntersecting; }).observe(heroBox);
       const intro = document.getElementById("intro");
       const point = (e) => {
+        if (e.pointerType === "touch") { T.ptrOn = false; return; }   // no hover on a touch screen
         const r = heroRect();
         T.ptr = [((e.clientX - r.x) / r.w) * 2 - 1, 1 - ((e.clientY - r.y) / r.h) * 2];
-        T.ptrOn = e.clientX > r.x - 60 && e.clientX < r.x + r.w + 60 && e.clientY > r.y - 60 && e.clientY < r.y + r.h + 60;
+        if (!T.ptrOn) T.ptrS = T.ptr.slice();   // appear where the pointer is, not sliding in from the last place
+        T.ptrOn = e.clientX > r.x && e.clientX < r.x + r.w && e.clientY > r.y && e.clientY < r.y + r.h;
       };
       intro.addEventListener("pointermove", point, { passive: true });
-      intro.addEventListener("pointerdown", point, { passive: true });
       intro.addEventListener("pointerleave", () => { T.ptrOn = false; });
       requestAnimationFrame(frame);
     } catch (e) { console.warn("hero:", e); }
@@ -376,8 +379,11 @@ window.BIMP = window.BIMP || {};
     L.scaffold = 1 - kCol;
     L.birthHash = 0;   // the even sprinkle is in the full tier's birth times now (renderer upload opts.half)   // the story's swap to the full cells: an even sprinkle, not a second radial entrance   // the home story highlights regions over a grey scaffold; the atlas filters as before
     L.wob = 0.011 * (1 - kCol) * (1 - story.cur.thin);   // the home brain's drift, stilled for the section
-    T.ptrK += ((T.ptrOn && T.tp === 0 ? 1 : 0) - T.ptrK) * 0.08;
-    L.ptr[0] = T.ptr[0]; L.ptr[1] = T.ptr[1]; L.ptr[2] = 0.2; L.ptr[3] = 0.5 * T.ptrK;
+    // the pointer lights the cells under it (shaders.js hov): a small soft spot that follows it, easing
+    // in and out, and nothing moves
+    T.ptrK += ((T.ptrOn && T.tp === 0 ? 1 : 0) - T.ptrK) * 0.1;
+    T.ptrS[0] += (T.ptr[0] - T.ptrS[0]) * 0.25; T.ptrS[1] += (T.ptr[1] - T.ptrS[1]) * 0.25;
+    L.ptr[0] = T.ptrS[0]; L.ptr[1] = T.ptrS[1]; L.ptr[2] = 0.1; L.ptr[3] = T.ptrK;
     L.sizeMul = lerp(0.42 * (1 - 0.35 * story.cur.thin), 1, e);   // over the DAPI the section's cells are drawn finer, so the tissue shows between them
     // load in order: the page's text first, then the brain fades up once its cells are in
     // the brain fades up just after the page's entrance starts (intro-stipple.js sets READY_AT),
@@ -739,7 +745,11 @@ window.BIMP = window.BIMP || {};
     if (gl) {
       if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192) why.push("small GPU");
       const d = gl.getExtension("WEBGL_debug_renderer_info");
-      if (d && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)))) why.push("software GL");
+      const rend = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : "";
+      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(rend)) why.push("software GL");
+      // integrated Intel graphics (UHD, HD, Iris) share memory with the CPU and cannot fill 1.3M points
+      // at a steady frame rate: the sample is smooth there, and "Load all cells" still upgrades it
+      else if (/intel.*(uhd|hd graphics|iris)/i.test(rend)) why.push("integrated GPU");
     }
     return why.length ? { tier: "lite", why: why.join(", ") } : { tier: "full", why: "capable device" };
   }

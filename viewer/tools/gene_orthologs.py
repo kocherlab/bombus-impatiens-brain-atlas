@@ -73,7 +73,9 @@ CURATED = {
         common="mblk-1|mblk1|Mblk|E93|Eip93F|"
         "mushroom body large-type Kenyon cell-specific protein 1",
     ),
-    "BIMP_v4.3_005433": dict(common="Kr-h1|Krh1|krueppel homolog 1"),
+    "BIMP_v4.3_005433": dict(
+        common="Kr-h1|Krh1|krueppel homolog 1|kruppel homolog 1|Krüppel homolog 1"
+    ),
     "BIMP_v4.3_005319": dict(symbol="Jhamt", common="Jhamt|JH acid methyltransferase"),
     "BIMP_v4.3_002440": dict(symbol="Jhe", common="Jhe|juvenile hormone esterase"),
     "BIMP_v4.3_003656": dict(symbol="Jhe", common="Jhe|juvenile hormone esterase"),
@@ -94,16 +96,83 @@ CURATED = {
     "BIMP_v4.3_009257": dict(common="Tk|tachykinin|tachykinins"),
     "BIMP_v4.3_005730": dict(common="sNPF|short neuropeptide F"),
     "BIMP_v4.3_007673": dict(common="Hr38|hormone receptor 38"),
-    # 005500 (1,772 aa) is the full-length vitellogenin; 001050/001051 (~318 aa) are
-    # short
-    # vitellogenin-like ORFs (001050 is the panel's "vitellogenin"), so they keep their
-    # names
-    "BIMP_v4.3_005500": dict(symbol="Vg", common="Vg|Vgn|vitellogenin"),
-    "BIMP_v4.3_001050": dict(common="Vg|vitellogenin"),
-    "BIMP_v4.3_001051": dict(common="Vg|vitellogenin"),
-    "BIMP_v4.3_001668": dict(common="Vg|vitellogenin"),
+    # Vitellogenin: four BIMP_v4.3 genes carry a vitellogenin
+    # annotation, three described as vitellogenin and 001668 as vitellogenin-4.
+    # 005500 (Vgn) is the 1:1 ortholog of Apis mellifera Vgn (GeneID 406088) and is
+    # not on the Xenium panel; 001050 (Vg-like) and 001051 are short paralogs keeping
+    # only the N-terminal lipid-binding domain. The panel targets Vg-like and 001668.
+    "BIMP_v4.3_005500": dict(
+        symbol="Vgn",
+        desc="Vitellogenin, 1:1 ortholog of Apis mellifera Vgn; not on the panel",
+        common="Vgn|Vg|vitellogenin",
+    ),
+    "BIMP_v4.3_001050": dict(
+        symbol="Vg-like",
+        desc="Vitellogenin-like: short paralog of Vgn (N-terminal lipid-binding domain "
+        "only); on the Xenium panel",
+        common="Vg-like|Vg|vitellogenin|vitellogenin-like",
+    ),
+    "BIMP_v4.3_001051": dict(
+        desc="Short vitellogenin paralog (N-terminal lipid-binding domain only); "
+        "not on the Xenium panel",
+        common="Vg|vitellogenin",
+    ),
+    # the fly hit (cv-d, 28% identity) is weak; labelled vitellogenin-4 here
+    "BIMP_v4.3_001668": dict(
+        symbol="vitellogenin-4",
+        desc="Vitellogenin-4; on the Xenium panel",
+        common="vitellogenin-4|Vg|vitellogenin",
+    ),
     "BIMP_v4.3_010935": dict(
         symbol="Vgr", common="Vgr|yl|yolkless|vitellogenin receptor"
+    ),
+    # Methyl farnesoate epoxidase, the last step of JH III synthesis; short name
+    # "mfe". Best bee P450 hit to cockroach CYP15A1 (UniProt Q6R7M4: 47.8% identity
+    # over the aligned region, 81% coverage) and 86.7% identical to Apis mellifera
+    # NP_001314895.1 "methyl farnesoate epoxidase". Flies have no CYP15, so the fly
+    # best hit (Cyp303a1) is not an ortholog call. NOT Mfe2 (BIMP_v4.3_003127,
+    # peroxisomal multifunctional enzyme type 2), an unrelated gene.
+    "BIMP_v4.3_000654": dict(
+        symbol="mfe",
+        desc="Methyl farnesoate epoxidase (CYP15A1 family), the last step of "
+        "juvenile hormone III synthesis",
+        common="mfe|Mfe|Cyp15a1|CYP15A1|methyl farnesoate epoxidase|JH epoxidase",
+    ),
+    # Panel names for genes whose bee and fly labels differ: 004045 is the panel's
+    # acetylcholinesterase (the reciprocal best hit of fly Ace is 010173, AChE-2, a
+    # different gene); 009611 is "oct-beta1R (009611)"; 006835 is the panel's elongation
+    # factor 1-alpha.
+    "BIMP_v4.3_004045": dict(
+        symbol="AChE",
+        desc="Acetylcholinesterase (the panel's AChE); fly Ace's reciprocal best hit "
+        "is BIMP_v4.3_010173 (AChE-2)",
+        common="AChE|Ace|acetylcholinesterase",
+    ),
+    "BIMP_v4.3_009611": dict(
+        symbol="oct-β1R", common="oct-β1R|Octbeta1R|octopamine receptor beta-1R"
+    ),
+    "BIMP_v4.3_006835": dict(
+        symbol="eEF-1α", common="eEF-1α|eEF1alpha|elongation factor 1-alpha"
+    ),
+    # panel "syntaxin" = fly Syx1A's reciprocal best hit (77.7% id); 004590, the other
+    # gene the bee annotation calls syntaxin-1A, is not (it is the weaker hit)
+    "BIMP_v4.3_003375": dict(
+        symbol="syntaxin 1A", common="syntaxin 1A|syntaxin-1A|Syx1A"
+    ),
+    # 004590 is also annotated syntaxin-1A but is a 129-aa fragment and the weaker
+    # fly Syx1A hit (30.9% identity, best hit not reciprocal): not the panel's gene
+    "BIMP_v4.3_004590": dict(
+        symbol="syntaxin 1A-like",
+        desc="Short syntaxin-1A annotation (129 aa); the panel's syntaxin 1A is "
+        "BIMP_v4.3_003375",
+        common="syntaxin-1A-like",
+    ),
+    "BIMP_v4.3_009153": dict(common="apolpp|apolipophorin|apolipophorins"),
+    # the panel gene NCBI calls "heat shock protein 83" and the panel calls HSP90
+    # (src/bimp_st/genes.py); 001975, also fly Hsp83's reciprocal best hit, is a
+    # separate gene and keeps its own Hsp83 label
+    "BIMP_v4.3_004137": dict(
+        common="Hsp90|HSP90|Hsp83|heat shock protein 90|heat shock protein 83"
     ),
 }
 
@@ -305,7 +374,7 @@ def main():
             }
         )
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    with open(a.out, "w", newline="") as fh:
+    with open(a.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)

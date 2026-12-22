@@ -66,8 +66,8 @@ saved, so ``real_center`` is recovered here:
 
 ``--offset-queen X,Y`` / ``--offset-worker X,Y`` (pixels) override both.
 
-Per-section model (default for the worker; ``--per-section``)
--------------------------------------------------------------
+Per-section model (default for both brains; ``--per-section``)
+--------------------------------------------------------------
 The one-shift-per-brain model needs the stack and the atlas to come from the same
 PASTE3 run. The worker's ``aligned_images.tif`` (2026-02-02) predates its atlas
 (re-aligned 2026-04-08) and PASTE3's transforms were never saved, so its pages
@@ -80,7 +80,10 @@ cross-correlation, sub-pixel), (3) resamples each page into the aligned frame
 residuals independently with 300 um tiles. Sections whose fit is poor are not
 written to the manifest; registration.json records every section (its kept flag,
 ``flag_reasons``, raw->April fit, April->page fit, local residuals, old-model
-scores) plus the stack / atlas dates. The queen keeps the global-shift model.
+scores) plus the stack / atlas dates. The queen's stack (2026-04) predates the
+robust PASTE3 re-alignment of its atlas (2026-11-21), so it takes the same fit;
+``--per-section worker`` alone restores the one-shift queen, which now fails
+when the cells and image offsets disagree.
 
 To reproduce (from a checkout or worktree whose ``results/``, ``data/`` and
 ``pipelines/`` are the shared copies and whose ``.venv`` is the shared venv; the
@@ -90,9 +93,8 @@ fit is deterministic, so a rerun gives the same angles and shifts to 0.01)::
       "PYTHONPATH=src:scripts OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \\
        .venv/bin/python -u viewer/tools/export_histology.py"
 
-About 16 min: the worker's page-to-section screen is ~2 min, each fit ~12 s.
-Pages 6-30 are worker sections 8-32 and pages 31-32 are sections 6-7; a rerun
-leaves the queen byte-identical.
+About 25 min: each brain's page-to-section screen is ~2 min, each fit ~12 s.
+Pages 6-30 are worker sections 8-32 and pages 31-32 are sections 6-7.
 
 The viewer frame replicates ``export_data.py`` (``--pages`` mode, all cells):
 ``x_um = spatial_aligned * 0.2125``; each caste is centred on the midpoint of
@@ -896,11 +898,11 @@ def main() -> None:
     ap.add_argument(
         "--per-section",
         nargs="*",
-        default=["worker"],
+        default=["queen", "worker"],
         choices=list(BRAINS),
         help="castes whose pages are fitted onto the atlas one section at a time "
         "(histo_refit.py) instead of one shift per brain; a failing section is "
-        "left out of the manifest. Default: worker (its stack predates its atlas)",
+        "left out of the manifest. Default: both (each stack predates its atlas)",
     )
     ap.add_argument(
         "--max-local-rms-um",
@@ -1079,6 +1081,14 @@ def main() -> None:
                 f"  cells vs image offsets differ by {dd:.1f} px "
                 f"({dd / f:.1f} working px){flag}"
             )
+            if flag and not per_sec and override is None:
+                # one shift per brain only holds when the stack and the atlas come
+                # from the same PASTE3 run; a disagreement means they do not
+                raise SystemExit(
+                    f"{caste}: the one-shift model does not fit this stack (cells "
+                    f"and image offsets differ by {dd:.0f} px); the stack predates "
+                    f"the atlas alignment: pass --per-section {caste}"
+                )
         log(f"  using real_center = ({rc[0]:.2f}, {rc[1]:.2f}) px [{method}]")
         frame["real_center_px"][caste] = [float(rc[0]), float(rc[1])]
         reg_report[caste] = dict(

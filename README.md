@@ -91,12 +91,12 @@ against or copy figures into it.
 | `label_sensitivity` | Sensitivity of results to the cell-type labelling scheme | `identity/si_label_sensitivity.py` |
 | `regional_volcanoes` | Caste differential expression per brain region in the atlas | `caste_de/si_regional_degs.py` |
 | `ap_gradient` | Neuropeptide expression along the anterior-posterior axis | `neuropeptides/fig_neuropeptide_spatial.py` |
-| `multimodal_tk` | Tachykinin across Xenium, MALDI imaging and micro-CT | `neuropeptides/si_tk_multimodal.py` |
 | `focal_vg_krh1` | Focal genes in the snRNA-seq embedding and in space | `subcellular/si_focal_genes.py` |
 | `subcellular_regions` | Subcellular transcript localisation across regions | `subcellular/si_subcellular_summary.py` |
 | `deg_concordance` | Concordance of caste differential expression across modalities | `caste_de/si_deg_concordance.py` |
 | `tk_3d_spillover` | Tachykinin signal along the anterior-posterior axis and in 3D | `neuropeptides/si_tk_3d_spillover.py` |
 | `neuropeptide_landscape` | Neuropeptide genes across snRNA-seq cell types | `neuropeptides/si_neuropeptide_landscape.py` |
+| `maldi_anatomy_compare` | MALDI single sections, queen and worker, matched slices | `neuropeptides/si_maldi_compare.py` |
 | `snuc_kc_subclusters` | Subclusters of snRNA-seq Kenyon cells | `kenyon/snrna_kc_subclusters.py` |
 | `mosaicfield` | An alternative nonlinear section alignment (MOSAICField) | `atlas/si_mosaicfield.py` |
 | `kc_projection_null` | Projecting Kenyon-cell subtypes onto the atlas, with a null | `kenyon/si_kc_projection_null.py` |
@@ -106,8 +106,8 @@ against or copy figures into it.
 
 | Slug | What it shows | Script |
 |---|---|---|
-| `mb_ol_labels` | Kenyon-cell labels in mushroom body and optic lobe | `kenyon/table_mb_ol_kc_labels.py` |
 | `label_sources` | Sources of the cell-type labels (a hand-written table) | (hand-written) |
+| `mb_ol_labels` | Kenyon-cell labels in mushroom body and optic lobe | `kenyon/table_mb_ol_kc_labels.py` |
 | `supplementary_data` | Every Supplementary Data CSV (panel key, QC, DE tables, markers, gene programs, genome-annotation inputs) | `deposit/supplementary_data_csvs.py` |
 
 <details><summary>Inputs per item</summary>
@@ -129,25 +129,25 @@ against or copy figures into it.
 - `percell_vs_vote`: `pipelines/combined_atlas`, `pipelines/wholebrain`, `pipelines/analyses/region_relabel.smk`
 - `atlas_quality`: `pipelines/combined_atlas`, `pipelines/analyses/atlas_analyses.smk`
 - `panel_concordance`: `pipelines/combined_atlas`, `pipelines/snrna_reference`, `pipelines/analyses/atlas_analyses.smk`
-- `region_prediction`: `pipelines/combined_atlas`, `pipelines/analyses/region_relabel.smk`, `pipelines/analyses/atlas_analyses.smk`
+- `region_prediction`: `pipelines/combined_atlas`, `pipelines/analyses/region_relabel.smk`
 - `reference_composition`: `pipelines/snrna_reference`
 - `caste_de_volcanoes`: `pipelines/snrna_reference`, `pipelines/analyses/region_relabel.smk`, `scripts/caste_de` (DESeq2, cNMF)
 - `label_sensitivity`: `pipelines/combined_atlas`
 - `regional_volcanoes`: `pipelines/combined_atlas`, `pipelines/wholebrain`, `pipelines/analyses/region_relabel.smk`
 - `ap_gradient`: `pipelines/combined_atlas`, `pipelines/snrna_reference`, `pipelines/analyses/region_relabel.smk`, `pipelines/analyses/atlas_analyses.smk`, `pipelines/maldi`, `scripts/caste_de` (DESeq2, cNMF)
-- `multimodal_tk`: `pipelines/wholebrain`, `pipelines/maldi`
 - `focal_vg_krh1`: `pipelines/combined_atlas`
 - `subcellular_regions`: `pipelines/subcellular`
 - `deg_concordance`: `pipelines/combined_atlas`, `scripts/caste_de` (DESeq2, cNMF)
 - `tk_3d_spillover`: `pipelines/combined_atlas`, `pipelines/analyses/region_relabel.smk`
 - `neuropeptide_landscape`: `pipelines/snrna_reference`, `pipelines/maldi`
+- `maldi_anatomy_compare`: `pipelines/maldi`
 - `snuc_kc_subclusters`: `pipelines/combined_atlas`, `pipelines/snrna_reference`, `pipelines/analyses/atlas_analyses.smk`
 - `mosaicfield`: `pipelines/wholebrain`
 - `kc_projection_null`: `pipelines/combined_atlas`, `pipelines/analyses/region_relabel.smk`
 - `beta_diversity`: `pipelines/combined_atlas`, `pipelines/wholebrain`, `pipelines/analyses/region_relabel.smk`
-- `mb_ol_labels`: `pipelines/combined_atlas`, `pipelines/snrna_reference`
 - `label_sources`: (hand-written)
-- `supplementary_data`: `pipelines/combined_atlas`, `pipelines/wholebrain`, `pipelines/snrna_reference`, `pipelines/analyses/atlas_analyses.smk`, `pipelines/subcellular`, `scripts/caste_de` (DESeq2, cNMF)
+- `mb_ol_labels`: `pipelines/combined_atlas`, `pipelines/snrna_reference`
+- `supplementary_data`: `pipelines/combined_atlas`, `pipelines/wholebrain`, `pipelines/snrna_reference`, `pipelines/analyses/atlas_analyses.smk`, `pipelines/maldi`, `pipelines/subcellular`, `scripts/caste_de` (DESeq2, cNMF)
 
 </details>
 <!-- figure-map:end -->
@@ -184,7 +184,7 @@ are rebuilt from their deposited outputs, not by re-running them.
 
 Raw and processed sequencing data will be deposited at the Gene Expression
 Omnibus (accession: to be added), the BIMP_v4 genome assembly and annotation at
-NCBI (to be added), and the MALDI imaging data and micro-CT template volume at
+NCBI (to be added), and the MALDI imaging data at
 Zenodo (DOI: to be added).
 
 The figures are rebuilt from these objects. Put each at the path shown,
@@ -201,7 +201,7 @@ that names the file and points here.
 | Per-section Xenium crops | one object per brain section in slide microns (30 queen, 35 worker), read for distances and section plots | 66 GB in all | `pipelines/wholebrain/{queen,worker}/data/output-XETG00151__*.h5ad` | to be announced |
 | snRNA-seq reference | annotated reference, combined and per region (`paths.SN_COMBINED`, `SN_CB`, `SN_OL`); the deposited copies label the cluster of unresolved identity `Unknown`, where the code reads the data key `cluster_labels.UNRESOLVED_TYPE_KEY` (see `data/annotations/README.md`) | 1.3 GB, 0.9 GB, 0.35 GB | `data/sn/BIMP_atlas_qw_{combined,CentralBrain,OpticLobe}.h5ad` | to be announced |
 | Large-type Kenyon-cell snRNA-seq | the Large-type Kenyon-cell nuclei the subcluster analysis reads | 0.26 GB | `data/sn/adata_ltKC_preprocessed.h5ad` | to be announced |
-| MALDI imaging, processed | aligned per-spot peptide intensities and voxel volumes | 5.3 GB | `pipelines/maldi/data/` | to be announced |
+| MALDI imaging, processed | aligned per-spot intensities in the target-table mass windows and voxel volumes (no figure reads them) | 5.3 GB | `pipelines/maldi/data/` | to be announced |
 | MALDI ion images | imzML-derived ion images and peak features (md5s in `ion_out.md5`) | 0.9 GB | `pipelines/maldi/raw_extraction/ion_out/` | to be announced |
 | Analysis outputs | tables the generators read under `results/` (compositions, DE fits, caches) | varies | `results/` | rebuilt by the analysis steps `scripts/paper/Snakefile` runs first, from the inputs above |
 

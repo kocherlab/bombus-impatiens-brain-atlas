@@ -205,6 +205,7 @@ void main(){
                                  : splitOf(uCasteFilter, caste));
   vec4 mv=uMV*vec4(p,1.0);
   gl_Position=uMVP*vec4(p,1.0);
+  float hov = 0.0;   // how near the pointer this cell is (home page): a soft highlight, nothing moves
   if(uPick==0 && (uWob>0.0 || uPtr.w>0.0) && gl_Position.w>0.0){
     vec2 asp=vec2(uAspect,1.0), ndc=gl_Position.xy/gl_Position.w;
     // seeded by where the cell is, not its index: the home sample and the full atlas number the
@@ -212,7 +213,7 @@ void main(){
     float hv=fract(sin(dot(aPos.xy, vec2(0.0127, 0.0311)))*43758.5453), q=uTime*(0.35+0.5*hv)+hv*6.2832;
     ndc+=uWob*vec2(sin(q)+0.5*sin(q*2.3+1.7), cos(q*0.9)+0.5*cos(q*1.9+0.4))/asp;
     vec2 dd=(ndc-uPtr.xy)*asp; float r=length(dd);
-    if(r<uPtr.z && r>1e-4){ float f=1.0-r/uPtr.z; ndc+=(dd/r)*uPtr.w*f*f*uPtr.z/asp; }
+    if(r<uPtr.z){ float f=1.0-r/uPtr.z; hov=f*f*(3.0-2.0*f)*uPtr.w; }
     gl_Position.xy=ndc*gl_Position.w;
   }
   float dist=max(-mv.z,0.05);
@@ -286,6 +287,7 @@ void main(){
   if(uPick==0 && gl_VertexID==uSelected){ col=vec3(1.0); gl_PointSize=max(gl_PointSize*3.0,10.0); }
   else if(uPick==0 && gl_VertexID==uHover){ col=mix(col,vec3(1.0),0.6); gl_PointSize*=2.2; }
   if(uPick==0) col=mix(col,uInkCol,uInk);   // the home page's ink, easing into the cell colours
+  if(uPick==0 && hov>0.0){ col=mix(col,vec3(1.0),0.45*hov); gl_PointSize*=1.0+0.7*hov; }   // the pointer's soft highlight
   vColor=vec4(col,1.0);
   vReveal=reveal;          // birth clock only — the FS spark keys off it
   vVis=vis*lodK;           // filtered-out cells fade out rather than vanish; so do thinned ones

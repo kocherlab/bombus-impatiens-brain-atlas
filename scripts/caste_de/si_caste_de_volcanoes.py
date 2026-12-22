@@ -649,7 +649,7 @@ def make_figure(fig_dir: Path, coarse, fine, expr: pd.DataFrame, orth: dict) -> 
     for i, (a, k) in enumerate(zip(nn, ["Hem", "PR"], strict=False)):
         volcano(a, k, tbl(k), orth, xt=i == 1, yt=True)
     header([axG, gl[1]], "Glia", "#2A8A8A")
-    header([nn[0]], "Non-neural", "#6B4A3A")
+    header([nn[0]], "Other cell types", "#6B4A3A")
 
     # band 2: Kenyon cells | projection & other neurons
     axK = fig.add_subplot(gs[4:6, 0:2])

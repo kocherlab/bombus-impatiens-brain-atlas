@@ -7,7 +7,6 @@ See fig_neuropeptide_spatial.py (the composer) for the figure and how to render 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import ListedColormap as _ListedCmap  # noqa: E402
 from neuropeptides.neuropeptide_spatial_data import (  # noqa: E402
     _image_window,
     _normalize_z,
@@ -26,10 +25,10 @@ from bimp_st.style import (
     WORKER_COLOR,
 )
 
-# MALDI ion-image colormap: a light-background ramp (pale gold -> deep red) that
-# suits the white page and stays distinct from the viridis Xenium panels. The
-# palest end is truncated so faint tissue still shows; off-tissue stays white.
-MALDI_CMAP = _ListedCmap(plt.get_cmap("YlOrRd")(np.linspace(0.06, 1.0, 256)))
+# MALDI ion-image colormap: viridis, the map of the Xenium panels beside them,
+# so that in both modalities a brighter colour is more signal (dark blue low,
+# yellow high). Off-tissue bins and bins under the minimum-pixel rule stay white.
+MALDI_CMAP = plt.get_cmap("viridis").copy()
 MALDI_CMAP.set_bad("white")
 
 # Solid viridis for the spatial panels (low end stays visible as dark blue, not

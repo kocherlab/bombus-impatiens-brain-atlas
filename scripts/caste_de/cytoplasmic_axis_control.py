@@ -41,7 +41,7 @@ Output: ``results/caste_de_controls/cytoplasmic_axis/``
   summary.csv          per type x arm: DEGs, queen-biased fraction, overlap with
                        the original DEG list (Jaccard; retained with the same
                        sign; same sign regardless of padj)
-  focal.csv            mfe (glia) and Kr-h1 (Kenyon cells) per arm
+  focal.csv            mfe and path (glia) and Kr-h1 (Kenyon cells) per arm
   top20.csv            the original top 20 pooled-glia and pooled-KC DEGs per arm
 
 Run (Slurm; ``.venv-deseq2`` has anndata and PyDESeq2):
@@ -127,7 +127,12 @@ def focal_ids() -> dict[str, str]:
     hit = lk.gene_id[lk.description == "methyl farnesoate epoxidase"].unique()
     if len(hit) != 1:
         raise ValueError(f"mfe: {len(hit)} genes named methyl farnesoate epoxidase")
-    return {"mfe": hit[0], "Kr-h1": cd.focal_gene_ids()["Kr-h1"]}
+    # pathetic (BIMP_v4.3_003962; fly best hit "coch"), the queen-biased copy
+    return {
+        "mfe": hit[0],
+        "path": "BIMP_v4.3_003962",
+        "Kr-h1": cd.focal_gene_ids()["Kr-h1"],
+    }
 
 
 # ── covariates ─────────────────────────────────────────────────────────────────
@@ -431,7 +436,7 @@ def stage_summary() -> None:
 
     # focal genes
     ids = focal_ids()
-    want = [("mfe", ct) for ct in ["Glia"] + GLIA] + [
+    want = [(s, ct) for s in ("mfe", "path") for ct in ["Glia"] + GLIA] + [
         ("Kr-h1", ct) for ct in ["Kenyon_cells"] + KC
     ]
     frows = []

@@ -82,6 +82,11 @@ COMP_DISPLAY = {"KC-IC": "Small-type", "KC-NC": "Large-type", "KC-OC": "Class II
 # the tightest constraint; main() prints every title's width as a multiple of
 # its panel width, so an overhang shows up in the log.
 PANEL_TITLE_SM = 7.1
+# Authored size of panel D's legend: the population key under its heatmap. The
+# composer raises every smaller text in the figure to this size, so the D legend
+# is the smallest text in the figure.  (Raising the floor to D's
+# colourbar tick size, 8 pt, collides labels in B, D and E; see the PR.)
+D_LEGEND_FS = 6.2
 
 
 def strip(ax):
@@ -1282,7 +1287,7 @@ def panel_h(ax, n_per_type=N_MARKERS_PER_TYPE):
             COMP_DISPLAY[comp],
             ha="center",
             va="top",
-            fontsize=6.2,
+            fontsize=D_LEGEND_FS,
             fontweight="bold",
             color=COMP_COLORS[comp],
             transform=ax.get_xaxis_transform(),

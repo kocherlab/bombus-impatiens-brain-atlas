@@ -20,7 +20,7 @@ staging tree.
 | `zenodo/Z2_maldi/` | Zenodo Z2 | processed MALDI-MSI objects and volumes; raw imzML | `pipelines/maldi/`, site key `maldi_raw` |
 | `zenodo/Z3_resources/figure_source_data/` | Zenodo Z3 | the tables the figures plot and the quoted numbers are recomputed from (ten-seed means where the quoted numbers read them), per-region caste effects from single-pass expression | `results/` |
 | `zenodo/Z3_resources/supplementary_data/` | Zenodo Z3 | every Supplementary Data CSV and `SUPPLEMENTARY_DATA.md` | `manuscript_figure_registry.SUPPLEMENTARY_DATA` |
-| `zenodo/Z3_resources/microct/`, `webviz_bundle` | Zenodo Z3 | micro-CT volume (third party; needs permission), the web viewer's data export | `data/microct/`, `viewer/pages/data/` |
+| `zenodo/Z3_resources/webviz_bundle` | Zenodo Z3 | the web viewer's data export | `viewer/pages/data/` |
 | `ncbi/` | NCBI | BIMP_v4 assembly, OGS v4.3 GTF, candidate assembly reads | `snrna_source`, site key `genomes_dir` |
 | `MANIFEST.tsv` (and one per record) | | staging path, source, size, md5 (`pending` / `deferred` where not computed), description | written by `build_staging.py` |
 | `geo_metadata_draft.tsv` | | draft GEO sample sheet (8 snRNA + 32 Xenium samples) | `build_staging.py` |

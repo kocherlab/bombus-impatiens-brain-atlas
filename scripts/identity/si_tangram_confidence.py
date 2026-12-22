@@ -23,6 +23,7 @@ import pandas as pd
 from anndata.io import read_elem
 from matplotlib.gridspec import GridSpec
 
+from bimp_st.cluster_labels import UNRESOLVED_TYPE_KEY, UNRESOLVED_TYPE_NAME
 from bimp_st.nine_region_common import DESCRIPTIVE_REGIONS, attach_region_flags
 from bimp_st.nine_region_common import display as region_display
 from bimp_st.paths import percell_out, percell_tangram, tangram_run_file
@@ -554,7 +555,13 @@ def build_figure_b(fig, obs, summ, n_classes, y0, fig_h):
     ax.axvline(TOP1_MIN, color=QC_COLOR, ls="--", lw=1.0, label=f"QC = {TOP1_MIN}")
     ax.axvline(chance, color="0.35", ls=":", lw=1.0, label=f"chance = 1/{n_classes}")
     ax.set_yticks(ys)
-    ax.set_yticklabels([f"{c} ({int(summ.loc[c, 'n']):,})" for c in summ.index])
+    ax.set_yticklabels(
+        [
+            f"{UNRESOLVED_TYPE_NAME if c == UNRESOLVED_TYPE_KEY else c} "
+            f"({int(summ.loc[c, 'n']):,})"
+            for c in summ.index
+        ]
+    )
     ax.tick_params(axis="y", length=0, pad=2)
     ax.set_ylabel("Reference cell type (cells)")
     ax.set_xlabel("Top-1 posterior probability")

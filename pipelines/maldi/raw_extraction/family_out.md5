@@ -1,0 +1,26 @@
+# md5 pins for the MALDI anatomy SI figure (maldi_anatomy_{worker,queen}).
+# Paths relative to pipelines/maldi/raw_extraction/ (figure PDFs: relative to the repo, see below).
+# Check:  cd pipelines/maldi/raw_extraction && md5sum -c family_out.md5
+# (the '#' lines are reported as improperly formatted; every file line must say OK).
+# The raw .ibd/.imzML sizes and the offsets/aligned-panel pins are in ion_out.md5.
+# Inputs not in ion_out.md5 (section regions):
+36b2f662c86b5c6fb4d28fb7312de868  ion_out/regions/pixel_regions_princeton_80524.parquet
+b5ae1eda92bf87f4f0fe2ecfeea07b04  ion_out/regions/pixel_regions_princeton_80642.parquet
+# Family extraction (extract_family.sh; each run twice, byte-identical):
+e224a35d84668813ab6b078e7506f716  ion_out/family/family_80524.parquet
+c2e12cac88810c8ec0783432c304730a  ion_out/family/family_80524.json
+0818385e851e4cbf2c472d0c9e2c0bbc  ion_out/family/family_80642.parquet
+f17d5ebe66acfe721113324c9b81df69  ion_out/family/family_80642.json
+# Untargeted foci-vs-rest scan (denovo_scan.sh; each run twice, byte-identical). The "no focal peak for SIFamide / allatostatin" statement cites denovo_targets_*:
+87a71c1fa07bdba2cdf56ec97f4ab943  ion_out/family/denovo_80524.tsv
+d7a9d7498e43e905a29b0e1d5e690267  ion_out/family/denovo_targets_80524.tsv
+496f04ee811e7cbdbf852a2bde7ef1ac  ion_out/family/denovo_80642.tsv
+ee95849634a9daf83f78db1e69c61ba5  ion_out/family/denovo_targets_80642.tsv
+# Figures (rendered by scripts/neuropeptides/si_maldi_anatomy.py, PDFs identical over two renders; path relative to this directory via the results/ link):
+0899ebd9f87a09975399ceb8ccfffe00  ../../../results/figures/si/figS_maldi_anatomy_queen.pdf
+f35dbd72c8529a781e87134addd3a059  ../../../results/figures/si/figS_maldi_anatomy_worker.pdf
+4e9a5488abd9a4fa37e163ff6d01e36e  ../../../results/figures/si/figS_maldi_anatomy_queen.png
+8fa0ae832030e190bfbcfbe784fc29c8  ../../../results/figures/si/figS_maldi_anatomy_worker.png
+# Queen-vs-worker comparison (scripts/neuropeptides/si_maldi_compare.py, two renders byte-identical):
+8ab7a4277642128441d00cd5b40f7e71  ../../../results/figures/si/figS_maldi_anatomy_compare.pdf
+606c435fb8dd6d791a736c098db94dd2  ../../../results/figures/si/figS_maldi_anatomy_compare.png

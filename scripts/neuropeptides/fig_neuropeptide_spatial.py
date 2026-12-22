@@ -5,7 +5,11 @@ sNPF/Tk transcript and MALDI peptide maps, prevalence by region, caste effects.
 Layout (letters as printed):
   A  2 x 4 map grid, rows sNPF / Tk, columns queen Xenium, queen MALDI, worker
      Xenium, worker MALDI. Xenium maps show the fraction of cells expressing;
-     MALDI maps come from bimp_st.maldi (single-peak readouts, qualitative).
+     MALDI maps come from bimp_st.maldi (single-peak readouts, qualitative):
+     the per-pixel mean of each 40 um bin, bins under maldi.MIN_BIN_PIXELS
+     pixels left white, each panel scaled from 0 to its own
+     MALDI_PANEL_VMAX_PCTL percentile. BIMP_MALDI_MAP=sum draws the summed map
+     instead (audit only).
   B  % of cells expressing each peptide in the calyx and the optic neuropils.
   C  snRNA-seq caste log2FC per central brain cell class (n = 3 per caste).
   D  optic lobe neurons expressing each peptide (one dissection per caste).
@@ -348,16 +352,11 @@ def compose_figure(
     q_i, w_i = np.where(queen_mask)[0], np.where(worker_mask)[0]
     shared_span = max(_pctspan(q_i), _pctspan(w_i)) * 1.06
 
-    # MALDI union bbox (queen+worker, both peptides; shared aligned frame).
-    _mb = []
-    for _pep in ("sNPF_v1", "Tk2"):
-        _qd, _wd, _, _ext = maldi.princeton_maps(_pep)
-        _union = np.where(np.isfinite(_qd) | np.isfinite(_wd), 1.0, np.nan)
-        _mb.append(_bbox(_union, _ext))
-    m_x0 = min(b[0] for b in _mb)
-    m_x1 = max(b[1] for b in _mb)
-    m_y0 = min(b[2] for b in _mb)
-    m_y1 = max(b[3] for b in _mb)
+    # MALDI union bbox (queen+worker tissue footprints; shared aligned frame).
+    # The footprint is the tissue before the minimum-pixel rule, so the frame
+    # does not move with the bins a map leaves out.
+    _fq, _fw, _ext = maldi.tissue_footprints()
+    m_x0, m_x1, m_y0, m_y1 = _bbox(np.where(_fq | _fw, 1.0, np.nan), _ext)
     maldi_c = ((m_x0 + m_x1) / 2, (m_y0 + m_y1) / 2)
 
     # Xenium density maps (square canvas big enough for any brain; the visible

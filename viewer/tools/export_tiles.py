@@ -43,6 +43,11 @@ finer levels: show it in place of the overview to avoid a brightness step.
 ``--estimate`` renders only ``--sections`` (per brain), measures the bytes and
 extrapolates to every section.
 
+Native resolution (``--upscale 16`` queen, ``12`` worker, ~0.22 um/px) is run as
+one SLURM task per section (``histology_slurm/05_tiles_native.sbatch``): only
+the ``--stains`` asked for are rendered, ``--stretch-file`` computes the
+per-brain stretch once for all tasks, and ``tiles.json`` is merged per section.
+
     PYTHONPATH=src .venv/bin/python viewer/tools/export_tiles.py \\
         --histo viewer/pages/data/histo --atlas results/tangram/<atlas>.h5ad
 """
@@ -79,9 +84,11 @@ OVERLAP = (
 )
 
 
-def render(sec, nm, repo, bdir, atlas, frame, caste, histo, up, a):
+def render(sec, nm, repo, bdir, atlas, frame, caste, histo, up, a, idx=None):
     """Section at `up` x the overview: background-subtracted planes (C,H,W) + alpha,
-    um/px."""
+    um/px. `idx` (STAINS indices, default all) picks the planes; each plane is
+    rendered on its own, so a subset gives the same values as the full set."""
+    idx = list(range(len(STAINS))) if idx is None else idx
     axy, brain, sname, aid = atlas
     m = (brain == BRAINS[caste][0]) & (sname == nm)
     raw_px, al_px, n_ok = join(repo / bdir / "data" / f"{nm}.h5ad", aid[m], axy[m])
@@ -98,8 +105,8 @@ def render(sec, nm, repo, bdir, atlas, frame, caste, histo, up, a):
     um = (x1 - x0) * scale / W
     k = max(1, int(um / PIXEL_UM))
     with h5py.File(repo / bdir / "data" / f"{nm}.h5ad", "r") as f:
-        ch = read_binned(f["uns/image"], [c for _, _, c in STAINS], k)
-    planes = np.empty((len(STAINS), H, W), np.float32)
+        ch = read_binned(f["uns/image"], [STAINS[j][2] for j in idx], k)
+    planes = np.empty((len(idx), H, W), np.float32)
     for r0 in range(0, H, 512):  # in row bands, to bound the coordinate arrays
         r1 = min(H, r0 + 512)
         col, row = np.meshgrid(np.arange(W) + 0.5, np.arange(r0, r1) + 0.5)
@@ -115,14 +122,14 @@ def render(sec, nm, repo, bdir, atlas, frame, caste, histo, up, a):
         )
         crop = (al - t) @ rot.T
         cr, cc = (crop[:, 1] - (k - 1) / 2) / k, (crop[:, 0] - (k - 1) / 2) / k
-        for j in range(len(STAINS)):
+        for j in range(len(idx)):
             planes[j, r0:r1] = ndi.map_coordinates(
                 ch[j], [cr, cc], order=1, mode="constant", cval=0
             ).reshape(r1 - r0, W)
     del ch
     if a.bg_strength > 0:
         sig = a.bg_sigma_um / um
-        for j in range(len(STAINS)):
+        for j in range(len(idx)):
             planes[j] = np.clip(
                 planes[j] - a.bg_strength * ndi.gaussian_filter(planes[j], sig), 0, None
             )
@@ -130,10 +137,11 @@ def render(sec, nm, repo, bdir, atlas, frame, caste, histo, up, a):
 
 
 def merge_write(out, name, check_name, frag, check, caste):
-    """Write this caste into the index, keeping every other caste already there.
+    """Write this caste's sections into the index, keeping every other entry there.
 
-    Re-reads the files under an exclusive lock at write time, so one SLURM array
-    task per brain can run at once without either dropping the other's entries.
+    Re-reads the files under an exclusive lock at write time and merges per
+    section (sorted by section index), so SLURM array tasks split by brain or by
+    section can run at once without any dropping another's entries.
     """
     import fcntl
 
@@ -142,18 +150,70 @@ def merge_write(out, name, check_name, frag, check, caste):
         fcntl.flock(lk, fcntl.LOCK_EX)
         cur = json.loads((out / name).read_text()) if (out / name).exists() else {}
         cur.setdefault("tiles", frag["tiles"]).update(frag["tiles"])
-        cur.setdefault("sections", {})[caste] = frag["sections"][caste]
+        secs = cur.setdefault("sections", {}).get(caste, {})
+        secs.update(frag["sections"][caste])
+        cur["sections"][caste] = dict(sorted(secs.items(), key=lambda kv: int(kv[0])))
         chk = (
             json.loads((out / check_name).read_text())
             if (out / check_name).exists()
             else {}
         )
-        chk[caste] = check[caste]
+        byi = {c["i"]: c for c in chk.get(caste, [])}
+        byi.update({c["i"]: c for c in check[caste]})
+        chk[caste] = [byi[i] for i in sorted(byi)]
         for fn, obj, ind in ((name, cur, None), (check_name, chk, 1)):
             tmp = out / f".{fn}.tmp"
             tmp.write_text(json.dumps(obj, indent=ind))
             tmp.replace(out / fn)
         fcntl.flock(lk, fcntl.LOCK_UN)
+
+
+def stretch_cached(path, caste, params, compute):
+    """Per-level, per-stain (lo, hi) for `caste`: read from the JSON at `path` when
+    it holds this caste with the same `params`, else `compute()` and store it.
+
+    Under a per-brain exclusive lock, so array tasks of one brain compute it once
+    and the rest wait and read it, while the other brain's tasks go on (JSON
+    floats round-trip exactly: identical output). The file is replaced
+    atomically, under its own lock, so a read never sees half a write.
+    """
+    import fcntl
+
+    if path is None:
+        return compute()
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    def read():
+        return json.loads(path.read_text()) if path.exists() else {}
+
+    with open(path.with_name(f"{path.name}.{caste}.lock"), "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        e = read().get(caste)
+        if e is not None:
+            if e["params"] != params:
+                sys.exit(
+                    f"{path}: {caste} stretch was made with {e['params']}, "
+                    f"not {params}; delete it or pass another --stretch-file"
+                )
+            log(f"  stretch read from {path}")
+            # np.float64, as np.percentile gives: a Python float would keep the
+            # float32 arithmetic below in float32 and change the bytes
+            lohi = [[tuple(map(np.float64, x)) for x in lv] for lv in e["lohi"]]
+        else:
+            lohi = compute()
+            with open(path.with_name(path.name + ".lock"), "w") as wl:
+                fcntl.flock(wl, fcntl.LOCK_EX)
+                cur = read()
+                cur[caste] = dict(
+                    params=params,
+                    lohi=[[[float(lo), float(hi)] for lo, hi in lv] for lv in lohi],
+                )
+                tmp = path.with_name(f".{path.name}.tmp")
+                tmp.write_text(json.dumps(cur, indent=1))
+                tmp.replace(path)
+                fcntl.flock(wl, fcntl.LOCK_UN)
+        fcntl.flock(lk, fcntl.LOCK_UN)
+    return lohi
 
 
 def halve(x):
@@ -184,7 +244,14 @@ def main() -> None:
         action="store_true",
         help="render only --sections; extrapolate the size",
     )
-    ap.add_argument("--upscale", type=int, default=4, choices=[2, 4, 8])
+    ap.add_argument(
+        "--upscale",
+        type=int,
+        default=4,
+        choices=[2, 4, 8, 12, 16],
+        help="x the overview; native Xenium (0.2125 um/px) is 16 for the queen "
+        "(0.22-0.23 um/px), 12 for the worker (0.22; 16 oversamples it to 0.17)",
+    )
     ap.add_argument("--levels", type=int, default=3)
     ap.add_argument("--quality", type=int, default=80)
     ap.add_argument(
@@ -211,6 +278,13 @@ def main() -> None:
     ap.add_argument("--gamma", type=float, default=0.8)
     ap.add_argument("--bg-strength", type=float, default=0.6)
     ap.add_argument("--bg-sigma-um", type=float, default=60.0)
+    ap.add_argument(
+        "--stretch-file",
+        type=Path,
+        default=None,
+        help="JSON cache of the per-brain stretch: computed once, read by later "
+        "runs (array tasks split by --sections share it)",
+    )
     a = ap.parse_args()
     repo = a.repo.resolve()
     out = a.out or a.histo.parent / "histo_tiles"
@@ -242,6 +316,7 @@ def main() -> None:
     keys = [k for k, _, _ in STAINS]
     sel = [k for k in keys if a.stains is None or k in a.stains]
     assert sel, f"--stains {a.stains} matches none of {keys}"
+    idx = [keys.index(k) for k in sel]  # rendered planes, in `sel` order
     for caste in a.castes:
         code, bdir = BRAINS[caste]
         secs_all = man["castes"][caste]["sections"]
@@ -265,41 +340,54 @@ def main() -> None:
         samp = secs_all[:: max(1, len(secs_all) // a.stretch_sample)][
             : a.stretch_sample
         ]
-        vals = [[[] for _ in STAINS] for _ in range(a.levels)]
-        for s in samp:
-            t0 = time.time()
-            pl, al, _, _ = render(
-                s,
-                regsec[s["i"]],
-                repo,
-                bdir,
-                atlas,
-                frame,
-                caste,
-                a.histo,
-                a.upscale,
-                a,
-            )
-            for lv, (p, al_) in enumerate(pyramid(pl, al, a.levels)):
-                tis = al_ > 0.5
-                for j in range(len(STAINS)):
-                    v = p[j][tis]
-                    vals[lv][j].append(v[:: max(1, v.size // 200_000)])
-            log(f"  stretch sample {s['i']:2d} ({time.time() - t0:.0f}s)")
-        lohi = [
-            [
-                tuple(np.percentile(np.concatenate(vals[lv][j]), a.pct))
-                for j in range(len(STAINS))
+
+        def stretch(samp=samp, regsec=regsec, bdir=bdir, caste=caste):
+            vals = [[[] for _ in sel] for _ in range(a.levels)]
+            for s in samp:
+                t0 = time.time()
+                pl, al, _, _ = render(
+                    s,
+                    regsec[s["i"]],
+                    repo,
+                    bdir,
+                    atlas,
+                    frame,
+                    caste,
+                    a.histo,
+                    a.upscale,
+                    a,
+                    idx,
+                )
+                for lv, (p, al_) in enumerate(pyramid(pl, al, a.levels)):
+                    tis = al_ > 0.5
+                    for j in range(len(sel)):
+                        v = p[j][tis]
+                        vals[lv][j].append(v[:: max(1, v.size // 200_000)])
+                log(f"  stretch sample {s['i']:2d} ({time.time() - t0:.0f}s)")
+            return [
+                [
+                    tuple(np.percentile(np.concatenate(vals[lv][j]), a.pct))
+                    for j in range(len(sel))
+                ]
+                for lv in range(a.levels)
             ]
-            for lv in range(a.levels)
-        ]
-        del vals
+
+        params = dict(
+            upscale=a.upscale,
+            levels=a.levels,
+            stains=sel,
+            pct=a.pct,
+            bg_strength=a.bg_strength,
+            bg_sigma_um=a.bg_sigma_um,
+            sample=[s["i"] for s in samp],
+        )
+        lohi = stretch_cached(a.stretch_file, caste, params, stretch)
         log(
             "  stretch "
             + "; ".join(
                 f"L{lv} "
                 + ", ".join(
-                    f"{keys[j]} {lo:.0f}..{hi:.0f}"
+                    f"{sel[j]} {lo:.0f}..{hi:.0f}"
                     for j, (lo, hi) in enumerate(lohi[lv])
                 )
                 for lv in range(a.levels)
@@ -310,7 +398,7 @@ def main() -> None:
         for s in secs:
             i, nm, t0 = s["i"], regsec[s["i"]], time.time()
             pl, al, um, info = render(
-                s, nm, repo, bdir, atlas, frame, caste, a.histo, a.upscale, a
+                s, nm, repo, bdir, atlas, frame, caste, a.histo, a.upscale, a, idx
             )
             levels, nbytes = [], {k: [0] * a.levels for k in sel}
             for lv, (p, al_) in enumerate(pyramid(pl, al, a.levels)):
@@ -320,7 +408,7 @@ def main() -> None:
                 have = []
                 a8 = (np.clip(al_, 0, 1) * 255).round().astype(np.uint8)
                 g8 = {}
-                for j, k in enumerate(keys):
+                for j, k in enumerate(sel):
                     if k not in lv_keys:
                         continue
                     lo, hi = lohi[lv][j]

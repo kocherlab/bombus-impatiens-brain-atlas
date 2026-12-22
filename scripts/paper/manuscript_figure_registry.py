@@ -247,12 +247,6 @@ _SI = [
         "scripts/neuropeptides/fig_neuropeptide_spatial.py",
     ),
     Figure(
-        "multimodal_tk",
-        "fig:multimodal_tk",
-        "si",
-        "scripts/neuropeptides/si_tk_multimodal.py",
-    ),
-    Figure(
         "focal_vg_krh1",
         "fig:focal_genes",
         "si",
@@ -284,6 +278,16 @@ _SI = [
         "fig:neuropeptide_landscape",
         "si",
         "scripts/neuropeptides/si_neuropeptide_landscape.py",
+        PDF,
+    ),
+    # Queen and worker MALDI maps in the same four slice numbers, beside the
+    # brain schematic; family parquets pinned in
+    # pipelines/maldi/raw_extraction/family_out.md5.
+    Figure(
+        "maldi_anatomy_compare",
+        "fig:maldi_anatomy_compare",
+        "si",
+        "scripts/neuropeptides/si_maldi_compare.py",
         PDF,
     ),
     Figure(
@@ -329,13 +333,13 @@ class Table(NamedTuple):
 
 
 TABLES: list[Table] = [
+    Table("label_sources", "tab:label_sources", None),
     Table(
         "mb_ol_labels",
         "tab:mb_ol_labels",
         "scripts/kenyon/table_mb_ol_kc_labels.py",
         "results/round6/mb_ol/mb_ol_labels.tex",
     ),
-    Table("label_sources", "tab:label_sources", None),
 ]
 
 
@@ -383,7 +387,7 @@ SUPPLEMENTARY_DATA_UNCITED: list[DataItem] = []
 CURATED_SUPPLEMENTARY_DATA: dict[str, tuple[str, str]] = {
     "snrna_annotation_markers": (
         "data/sn_annotation/snrna_annotation_markers.csv",
-        "8659352367858b965860553a025cfead",
+        "77e88caac3d8dd5e4b48004e4f7dd819",
     ),
 }
 SUPPLEMENTARY_DATA_FILES = tuple(f"{d.slug}.csv" for d in SUPPLEMENTARY_DATA_ITEMS)

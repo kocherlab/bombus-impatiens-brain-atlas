@@ -154,6 +154,7 @@ from kenyon.kc_subtypes_data import (  # noqa: E402
 )
 from kenyon.kc_subtypes_panels import (  # noqa: E402
     COMP_DISPLAY,  # noqa: F401 (re-exported)
+    D_LEGEND_FS,
     PANEL_TITLE_SM,
     ZONE_UM,  # noqa: F401 (re-exported)
     panel_a,
@@ -172,7 +173,49 @@ from bimp_st.style import (  # noqa: E402
     panel_header,
 )
 
+H_SHRINK = 0.93
+# Row-2 gutters.  F and G are equal-aspect crops whose tissue starts ~0.3 in
+# inside their boxes, so the 0.66 in cell gap plus that blank read as a 1 in
+# gutter (against ~0.25 in between the top-row panels).  F and G are drawn
+# FG_W_IN wide (they were 2.2 in; the box is height-bound at the cell height)
+# and anchored at their left edge, so G stays under C.  G's letter hangs at its
+# tissue, not at its blank box edge, so it fits between F and G.
+FG_W_IN = 2.60
+# H's drawn width; its queen and worker columns were 1 in further apart than
+# they need to be.  The figure's right edge (D, then H) follows it in.
+H_INK_W_IN = 2.9
+# Least clear space between C's ink and D's gene labels.
+CD_GAP_IN = 0.3
 SUBZONE_STATS_CSV = (FIG_DIR if _FIG_OUT else DATA) / "subzone_stats.csv"
+
+
+def _raise_text_floor(fig, floor):
+    """Raise every text smaller than ``floor`` (authored pt) to ``floor``.
+
+    The print-scale save hook multiplies all text by one factor, so a floor at
+    panel D's legend size makes D's legend the smallest text in the printed
+    figure.  Panel letters and header tags have their own house sizes and are
+    left alone.
+    """
+    from matplotlib.text import Text
+
+    fig.canvas.draw()
+    n = 0
+    for t in fig.findobj(Text):
+        if not t.get_visible() or not t.get_text().strip():
+            continue
+        if t.get_gid() in ("panel_header_letter", "panel_header_tag"):
+            continue
+        if t.get_fontsize() < floor - 1e-6:
+            t.set_fontsize(floor)
+            n += 1
+    print(f"  text floor {floor:g} pt: raised {n} texts", flush=True)
+
+
+def _h_ink_x0(axH, renderer):
+    """Left edge (display px) of panel H's drawn ink: its map axes with their
+    row labels.  axH's own box and invisible title reach further left."""
+    return min(a_.get_tightbbox(renderer).x0 for a_ in axH.map_axes)
 
 
 # ── Compose ────────────────────────────────────────────────────────────────
@@ -244,6 +287,10 @@ def main():
     # one line and stops the leftover height opening as a gap above the row.
     for ax in (axF, axG, axH):
         ax.set_anchor("N")
+    for ax in (axF, axG):
+        _p = ax.get_position()
+        ax.set_position([_p.x0, _p.y0, FG_W_IN / fig.get_figwidth(), _p.height])
+        ax.set_anchor("NW")
     # C is anchored NW, not N: its cell is wider than its height-bound box,
     # and pinning the box to the cell's left edge makes its x-position exact.
     axC.set_anchor("NW")
@@ -271,6 +318,7 @@ def main():
     print("panel H ...", flush=True)
     panel_markers(axH)
     panel_distance(axI)
+    _raise_text_floor(fig, D_LEGEND_FS)
     # Place H: its leftmost ink (row labels) one F-G gutter right of G's
     # rightmost ink, its rightmost ink (x label) at the right edge of the top
     # row (D's heatmap + colourbar).  Narrows the plot, not the label column.
@@ -278,14 +326,35 @@ def main():
     _r = fig.canvas.get_renderer()
     _gut = axG.get_tightbbox(_r).x0 - axF.get_tightbbox(_r).x1
     _left = axG.get_tightbbox(_r).x1 + _gut
-    _right = max(
-        a_.get_tightbbox(_r).x1 for a_ in fig.axes if a_.get_position().y0 > 0.5
+    # The top row's right edge follows H: D and its colourbar slide left until
+    # their right ink meets H's new right edge, which is H's drawn width right of
+    # its left edge.  The blank between C and D's gene labels absorbs it.
+    _right = _left + H_INK_W_IN * fig.dpi
+    _top = [a_ for a_ in fig.axes if a_.get_position().y0 > 0.5]
+    _d_right = max(a_.get_tightbbox(_r).x1 for a_ in _top)
+    # ... but D's gene labels keep CD_GAP_IN of clear space from C's ink, and H
+    # takes up whatever width that leaves.
+    _cd_gap = axD.get_tightbbox(_r).x0 - axC.get_tightbbox(_r).x1
+    _dx = max(_right - _d_right, -(_cd_gap - CD_GAP_IN * fig.dpi))
+    _right = _d_right + _dx
+    _pD = axD.get_position()
+    for a_ in _top:
+        if a_ is axD or a_.get_position().x0 >= _pD.x1 - 1e-6:
+            _q = a_.get_position()
+            a_.set_position([_q.x0 + _dx / fig.bbox.width, _q.y0, _q.width, _q.height])
+    fig.canvas.draw()
+    print(
+        f"  D slid {_dx / fig.dpi:+.3f} in; C-to-D ink gap "
+        f"{(axD.get_tightbbox(_r).x0 - axC.get_tightbbox(_r).x1) / fig.dpi:.3f} in",
+        flush=True,
     )
-    _hh = axH.get_window_extent(_r).height
+    # H is drawn H_SHRINK times its cell height; the height it gives up goes to
+    # panel I, which is placed under H's ink below.
+    _hh = axH.get_window_extent(_r).height * H_SHRINK
     for _ in range(3):
         _bb = axH.get_window_extent(_r)
         _tb = axH.get_tightbbox(_r)
-        _x0 = _left + (_bb.x0 - _tb.x0)
+        _x0 = _left + (_bb.x0 - _h_ink_x0(axH, _r))
         _x1 = _right - (_tb.x1 - _bb.x1)
         _pos = axH.get_position()
         axH.set_position(
@@ -364,7 +433,26 @@ def main():
             x0 = ax.get_position().x0 - 0.010
             renderer = fig.canvas.get_renderer()
             title_bb = ax.title.get_window_extent(renderer)
-            if title_bb.width > 0:
+            if lab == "H":
+                # H's own (invisible) title is much wider than its maps, so
+                # the title rule below would hang the letter far left of the
+                # panel.  Hang it at H's real leftmost ink instead (the rotated
+                # row labels), the same 0.010 clearance the other letters keep
+                # from their axes.
+                ink_x0 = _h_ink_x0(ax, renderer)
+                x0 = fig.transFigure.inverted().transform((ink_x0, 0))[0] - 0.010
+            elif lab == "G":
+                # G's tissue starts ~0.3 in inside its box: hang the letter
+                # there, in the gutter's blank, rather than against F's ink.
+                _xl, _dl = ax.get_xlim(), ax.dataLim
+                _xi = max(min(_xl), _dl.x0)
+                x0 = (
+                    fig.transFigure.inverted().transform(
+                        ax.transData.transform((_xi, 0))
+                    )[0]
+                    - 0.006
+                )
+            elif title_bb.width > 0:
                 title_x0_fig = fig.transFigure.inverted().transform(
                     (title_bb.x0, title_bb.y0)
                 )[0]
@@ -662,7 +750,12 @@ def main():
     fig.savefig(out, dpi=600, bbox_inches="tight")
     # dpi= applies here too: without it, the PDF's rasterized scatter layers
     # embed at matplotlib's figure.dpi default (100), not 600.
-    fig.savefig(FIG_DIR / "fig_kc_subtypes.pdf", dpi=600, bbox_inches="tight")
+    fig.savefig(
+        FIG_DIR / "fig_kc_subtypes.pdf",
+        dpi=600,
+        bbox_inches="tight",
+        metadata={"CreationDate": None},
+    )
     plt.close(fig)
     pd.Series(SUBZONE_STATS).rename("value").to_csv(
         SUBZONE_STATS_CSV, index_label="stat"

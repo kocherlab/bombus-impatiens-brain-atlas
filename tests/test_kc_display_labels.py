@@ -40,6 +40,10 @@ def test_caste_de_names():
 
 
 def test_volcano_names():
+    from bimp_st.paths import BIMP_GENE_LOOKUP
+
+    if not BIMP_GENE_LOOKUP.exists():
+        pytest.skip("needs the analysis results (gene lookup table)")
     m = pytest.importorskip("caste_de.si_caste_de_volcanoes")
     keys = ["KC-l", "KC-m", "KC-s", "KC-II", "KC-o"]
     assert [m.LAB[k] for k in keys] == FIVE

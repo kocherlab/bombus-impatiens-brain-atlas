@@ -88,6 +88,36 @@ PYTHONPATH=src .venv/bin/python viewer/tools/check_histology.py --data viewer/pa
   fetch it directly to check.
 - **The live gene count is a checked number**: a number check reads the deployed
   manifest, so changing the inferred set changes a checked value.
+- **A site build can point the site back at superseded gene files, with no error.** The inferred
+  genes of the canonical mapping are served as `genes/c<NNNN>.b4`, and the deployed manifest says
+  `inferredMapping: canonical`. The exporter names its files `genes/i<NNNN>.b4`, the names of the
+  superseded mapping's files, which the Worker still serves; and a gene file is only valid with
+  the `hi` scale of the manifest entry naming it. So a site built from a local `pages/data` must
+  take its gene entries from the deployed manifest. `gh-pages.sh` does that
+  (`deploy/site_genes.py overlay`; `GENES_MANIFEST=<manifest.json>` names another source) and then
+  runs `site_genes.py check`, which stops the build unless the manifest keeps the canonical
+  inferred genes, every gene entry and every section's tiles of the site it replaces, and holds
+  no absolute path (`frame.atlas` is cut to its `results/...` part).
+- **`manifest.version` names the cells, not the genes.** `index.html` carries the lite index of
+  one version; a manifest with another version makes the 100,000-cell tier (phones) drop its
+  index. A change to gene entries alone keeps the version.
+
+## New inferred gene files without a data rebuild
+
+When only the inferred genes change (a new projection), the site is not rebuilt:
+
+1. `tools/gene_projection/stage_gene_files.py` (Slurm) checks the fresh export against the
+   deployed set and writes the Worker bundle (every served file plus the new ones under new
+   names) and the site's two gene files (`site_fragment/data/manifest.json`, `inferred_meta.json`).
+2. `deploy/publish_genes.template.sh` uploads the bundle; the live site is unaffected, since its
+   manifest still names the old files.
+3. `deploy/combine_site.py --site <the deployed tree or a candidate built on it> --genes
+   <fragment manifest> --inferred-meta <fragment inferred_meta> [--page pages] --out <dir>`
+   writes the candidate site and its md5 list, and refuses a result that fails the check above.
+   Publish that tree as one commit.
+
+`inferred_meta.json` from the fragment pairs the canonical identity with the `c*` names: it is a
+site file, never an exporter cache for a local `pages/data`.
 
 ## Higher-resolution tiles: measured sizes and Cloudflare limits
 
@@ -102,8 +132,54 @@ Slurm job, ~1.5 h, writes nothing but the estimate). Today's tiles are `--upscal
 8× costs about three times the bytes and over three times the files of 4×. Bytes are not the constraint; the free-plan
 **20,000 files per Worker** is: `bimp-st-tiles` already holds ~17k, so any higher-resolution set needs
 its own Worker (extrapolated, not measured: DAPI-only 8× is roughly 19–20k files, so two Workers to be
-safe; all stains at 8× or native resolution is several Workers). The exporter stops at 8×; native
-Xenium (0.2125 µm/px) would need `--upscale 16` added to its `choices`.
+safe; all stains at 8× or native resolution is several Workers). Measured for the DAPI-only sets that
+were built: 8× is 14,946 files / 133 MB (one Worker); native is 41,267 files / 253 MB (three Workers).
+
+**Native resolution** (Xenium is 0.2125 µm/px): `--upscale 16` for the queen (0.22-0.23 µm/px) and
+`--upscale 12` for the worker (0.217–0.221 µm/px; 16 would oversample it to 0.166). At 8× the queen was
+2×2-binned (0.44 µm/px) and the worker already unbinned (0.33), so native is a clear gain for the queen
+(chromatin texture resolves) and a modest one for the worker. Registration is unchanged: native level 1
+has the 8× level-0 grid for the queen and matches it pixel for pixel (r 0.999, zero shift).
+Per section, queen ~775 tiles (L0/L1/L2 ~580/158/45) and ~4.6 MB, worker ~515 (~385/105/30) and ~3 MB;
+the 8× set has 2.0 / 1.9 MB. Exact counts come from the overview alpha alone: queen 23,267, worker
+18,000, so 41,267 files and three Workers of ≤19,000.
+
+### Building the native DAPI tiles
+
+1. **Export** (Slurm, one task per section, day class, 4 cpu, 24 GB; measured peak 8.7 GB queen, 5 GB
+   worker): `bash config/sbatch.sh viewer/tools/histology_slurm/05_tiles_native.sbatch`, with
+   `DATA_REPO`, `ATLAS`, `PY` and either `DATA_OUT` or `HISTO` (read only) plus `NATIVE_OUT` set as
+   needed. Pass `ATLAS` explicitly: `env.sh` greps `TANGRAM_REL = "..."` from `viewer/export_data.py`,
+   where it is now an f-string, so the default comes out empty. The per-brain stretch (6 sample sections: ~50 min queen, ~27 min worker) is
+   computed once into `histo_tiles_native_stretch.json` by the first task of each brain, the other tasks
+   wait for it; then a section takes ~8 min (queen) or ~5 min (worker). With the stretch already cached, the 65-task array ran in 15 min wall (02:29-02:44, 2026-12-01; max 9 min, 5.8 GB per task).
+2. **Shard**: `python3 viewer/tools/shard_hq_tiles.py <data> --tiles-dir histo_tiles_native --prefix native`
+   (`--dry-run` prints the plan and checks every tile without writing). Hosts are
+   `https://bimp-st-tiles-native<n>.kocherlab.workers.dev/`; `cloudflare.sh` does not yet have a
+   `tiles-native` target.
+
+### All four stains at native resolution
+
+The other three stains are exported the same way, one stain per run, each into its own folder
+(`histo_tiles_native_<stain>/`): `STAIN=boundary bash config/sbatch.sh
+viewer/tools/histology_slurm/05_tiles_native.sbatch` (then `rna18s`, `smavim`). Every plane is sampled
+from the same per-crop image through the same transform as DAPI, so a per-stain run reproduces the
+bytes of a joint one, and the stains share DAPI's frame, levels and `have` masks. Then
+
+    python3 viewer/tools/shard_stain_tiles.py --tiles dapi=<dir> --tiles boundary=<dir> \
+        --tiles rna18s=<dir> --tiles smavim=<dir> --out <shards> --manifest <data>/histo/manifest.json
+
+checks the four sets against one another (same levels, every tile present, none empty), cuts whole
+sections into shards of at most 19,000 files, the same cut for every stain, and gives each section
+one tile `path` whose host carries `{key}`: `https://bimp-st-tiles-all-{key}-<n>.kocherlab.workers.dev/`.
+Each shard folder is a complete Worker bundle (tiles, `_headers`, and an `.assetsignore` that lists
+`.wrangler`). Measured: 4 × 40,976 tiles, 1,879 MB (DAPI 256, boundary 684, 18S 406, interior 533),
+three cuts, twelve Workers.
+
+In the viewer, stains add in linear light and a stain without tiles for a section is read from the
+section's own image inside the tile pass, so a section with DAPI-only tiles still shows every stain
+on show. `node viewer/test/stain-blend.mjs` checks both cases on synthetic tiles (saturated DAPI
+under two half-section stains) at every tile level.
 
 The export runs on Slurm (`tools/histology_slurm/03_tiles.sbatch`), but the cluster holds no
 Cloudflare credentials and no `wrangler`, so the upload (`cloudflare.sh`) is run from a machine with

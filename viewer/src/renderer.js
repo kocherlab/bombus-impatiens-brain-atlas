@@ -327,10 +327,13 @@ BIMP.renderer = (function () {
   // GPU the fill half is the part we can give back. Points are sized by uDpr, so the cloud
   // keeps its on-screen size and only gets softer. Never steps back up within a session:
   // a ratio that oscillated would re-allocate the canvas and visibly change sharpness.
-  // ?dpr=<x> pins it (and turns adaptation off).
+  // ?dpr=<x> pins it (and turns adaptation off). setDprFloor(x) stops the steps at x: the 2D
+  // section view sets it (histology.js), since a stained section at half the screen's
+  // resolution is soft and is also given coarser tiles; 0 (the 3D view) is no floor.
   const DPR_STEPS = [2, 1.5, 1.25, 1];
   const dprPinned = (function () { try { const v = parseFloat(new URLSearchParams(location.search).get("dpr")); return v > 0 ? v : 0; } catch (e) { return 0; } })();
-  let dprCap = 2, slowMs = 0, lastCanvas = null;
+  let dprCap = 2, dprFloor = 0, slowMs = 0, lastCanvas = null;
+  function setDprFloor(f) { dprFloor = f > 0 ? f : 0; slowMs = 0; }
   function setDpr(cap) { dprCap = cap; if (lastCanvas) resize(lastCanvas); }
   // Called by the frame loop with the interval between two consecutive RENDERED frames.
   // 40 ms sustained over ~1.2 s of real motion steps the ratio down one notch.
@@ -341,7 +344,7 @@ BIMP.renderer = (function () {
     slowMs = 0;
     const cur = Math.min(window.devicePixelRatio || 1, dprCap);
     const next = DPR_STEPS.find((d) => d < cur - 1e-3);
-    if (next) setDpr(next);
+    if (next && next >= dprFloor - 1e-3) setDpr(next);
   }
   function getDpr() { return DPR; }
   function resize(canvas) {
@@ -699,5 +702,5 @@ BIMP.renderer = (function () {
     return morph < 1 || (curSig !== null && sigOf(state.s) !== curSig);
   }
   function getLod() { return lod; }
-  return { look, swapSlots, dropAlt, hasAlt, init, upload, setGene, setGeneRange, setLabeling, setCodes, setPalette, setProgress, getProgress, resize, render, pick, getMorph, isMorphing, getLod, settleMorph, invalidate, setViewShift, scaleUm, setSplit, getSplit, needsFrame, whyFrame, setOnWake, adaptDpr, setDpr, getDpr, get N() { return N; }, get gl() { return gl; }, FADE };
+  return { look, swapSlots, dropAlt, hasAlt, init, upload, setGene, setGeneRange, setLabeling, setCodes, setPalette, setProgress, getProgress, resize, render, pick, getMorph, isMorphing, getLod, settleMorph, invalidate, setViewShift, scaleUm, setSplit, getSplit, needsFrame, whyFrame, setOnWake, adaptDpr, setDpr, setDprFloor, getDpr, get N() { return N; }, get gl() { return gl; }, FADE };
 })();

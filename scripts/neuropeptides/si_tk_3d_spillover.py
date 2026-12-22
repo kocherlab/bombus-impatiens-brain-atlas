@@ -175,8 +175,11 @@ def compose():
         (ax_d, ~d3["queen_mask"], TK_WORKER_COLOR),
     ):
         _panel_3d(
-            ax, d3, mask, color, "", pad=0.02, legend=False, zoom=1.75, title_size=8
+            ax, d3, mask, color, "", pad=0.02, legend=False, zoom=1.45, title_size=8
         )
+        # mplot3d clips at its square axes box, which cut the queen brain off
+        for cloud in ax.collections:
+            cloud.set_clip_on(False)
     hc, lc = ax_c.get_legend_handles_labels()
     hd, ld = ax_d.get_legend_handles_labels()
     # Two rows: the three landmark clouds, then the two Tk+ sets (one per

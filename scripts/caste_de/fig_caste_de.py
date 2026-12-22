@@ -37,8 +37,8 @@ Panels
      most types, ties broken by mean |Wald| over those types. Colour = log2FC;
      star = FDR < 0.05 in either direction; grey = not tested; n / types in the
      block (the analysis's denominator).
-  D  Joint cNMF programs 18, 20, 6, 7, 12, each titled "Program <n>: " and its GO
-     label (or a descriptive label, marked with a dagger).
+  D  Joint cNMF programs 18, 7, 20, 6, 12 (top to bottom; numbers in the caption),
+     each titled with its GO label (or a descriptive label, marked ‡).
      Strip = Spearman rho between program gene scores and the type's Wald
      statistic (all genes with a statistic; colour only, no printed values);
      boxes = per-nucleus usage (%), whiskers 5th-95th percentile; dots = the
@@ -95,7 +95,8 @@ OUT = RES / "figures/main/caste_de"
 TOP = 5
 A_MIN_GENES = 500
 A_LIM, D_LIM = 0.6, 0.4  # colour limits
-PROGS = [18, 20, 6, 7, 12]
+# top to bottom: glia programs (astrocyte-like, then perineurial), then Kenyon cells
+PROGS = [18, 7, 20, 6, 12]
 USE_FLOOR = 2.0
 
 GLIA = ["Astrocyte-like glia", "Cortex glia", "Perineurial glia", "Subperineurial glia"]
@@ -145,7 +146,11 @@ NAME = {
 # The annotation name alone misleads for these, so the ID is added: 004137 is
 # annotated heat shock protein 90 but is the panel's Hsp83; 001975 is a separate
 # heat shock protein 83; 009252 matches futsch only by domain.
-ALWAYS_ID = {"BIMP_v4.3_004137", "BIMP_v4.3_001975", "BIMP_v4.3_009252"}
+# Named genes get the ID only where several bee genes share the name (pathetic).
+ALWAYS_ID = {"BIMP_v4.3_003962"}
+# Symbols the text uses for genes whose annotation carries none.
+# 003962 carries the NCBI annotation "pathetic" (best fly hit coch); labelled path-like
+SYMBOL = {"BIMP_v4.3_003962": "path-like", "BIMP_v4.3_000654": "mfe"}
 TICK_ROT = 50
 
 
@@ -186,8 +191,13 @@ def keep_set(lk) -> set:
 
 
 def gene_label(lk, g, width=26, max_lines=2):
+    """Gene symbol where one exists, else the short annotation text."""
     sid = g.replace("BIMP_v4.3_", "")
-    text = label_text(lk, g)
+    name = SYMBOL.get(g)
+    if name is None and g in lk.index:
+        n = lk.at[g, "gene"]
+        name = n.strip() if isinstance(n, str) and n.strip() else None
+    text = name or label_text(lk, g)
     if text is None:
         text = f"lncRNA [{sid}]" if is_lnc(lk, g) else f"unannotated [{sid}]"
     elif g in ALWAYS_ID:
@@ -296,7 +306,7 @@ def panel_d_data(de, cnmf_dir):
 W = 7.09
 FS, FSS = 6.0, 5.5
 A_CELL = 0.145
-C_CELL_W, C_ROW = 0.125, 0.155
+C_CELL_W, C_ROW = 0.17, 0.155
 LX = 0.02
 HDR_BASE = 0.1  # in: header top to its baseline
 ROW1_HDR = -0.08  # row-1 headers sit above the canvas top (tight bbox keeps them)
@@ -508,7 +518,7 @@ def draw(de, lk, cnmf_dir, tab_dir, out_dir, out_name):
     pd.DataFrame(crow).to_csv(tab_dir / "panel_c_genes.csv", index=False)
     cmap_c = LinearSegmentedColormap.from_list("qw", [WC, "#f7f7f7", QC])
     cmap_c.set_bad("0.85")
-    LAB_W, NN = 1.12, 0.36
+    LAB_W, NN = 1.12, 0.18
     x = 0.04
     im = None
     title(LX, c_top, "C", "Genes recurring across cell types")
@@ -551,15 +561,6 @@ def draw(de, lk, cnmf_dir, tab_dir, out_dir, out_name):
                         ax.text(
                             j, i + 0.12, "*", ha="center", va="center", fontsize=FS + 1
                         )
-                ax.text(
-                    1.03,
-                    i,
-                    f"{int(rank.n.iloc[i])}/{len(types)}",
-                    va="center",
-                    fontsize=FSS,
-                    color="0.3",
-                    transform=ax.get_yaxis_transform(),
-                )
             ftext(
                 axx,
                 yy - 0.02,
@@ -597,27 +598,17 @@ def draw(de, lk, cnmf_dir, tab_dir, out_dir, out_name):
     drho.to_csv(tab_dir / "panel_d_programs.csv", index=False)
     d_top = c_top + c_h + 0.04
     title(LX, d_top + 0.02, "D", "Joint cNMF activity programs")
-    hcolorbar(5.15, d_top + 0.0, 0.75, D_LIM, "RdBu_r", "ρ (program weights, Wald)")
-    ftext(
-        6.20,
-        d_top + 0.035,
-        "queen",
-        color=QC,
-        fontsize=FS,
-        fontweight="bold",
-        ha="left",
-        va="center",
-    )
-    ftext(
-        6.58,
-        d_top + 0.035,
-        "worker",
-        color=WC,
-        fontsize=FS,
-        fontweight="bold",
-        ha="left",
-        va="center",
-    )
+    hcolorbar(5.15, d_top + 0.0, 0.75, D_LIM, "RdBu_r", "ρ (gene scores, Wald)")
+    # box colours of the usage plots, on D's title line (not under C's labels)
+    for lx_, nm_, col_ in ((0.60, "queen", QC), (1.30, "worker", WC)):
+        sw = ax_in(lx_, d_top + 0.075, 0.1, 0.05)  # 0.1 in wide
+        sw.set_facecolor(mpl.colors.to_rgba(col_, 0.55))
+        sw.set_xticks([])
+        sw.set_yticks([])
+        for s_ in sw.spines.values():
+            s_.set_edgecolor(col_)
+            s_.set_linewidth(0.5)
+        ftext(lx_ + 0.17, d_top + 0.1, nm_, fontsize=FS, ha="left", va="center")
     left, gap, right = 0.42, 0.14, 0.06
     ntypes = sum(len(v) for v in D_GROUPS.values())
     tw = (W - left - right - gap * (len(D_GROUPS) - 1)) / ntypes
@@ -645,12 +636,11 @@ def draw(de, lk, cnmf_dir, tab_dir, out_dir, out_name):
     for k, p in enumerate(PROGS):
         lab = labels.loc[p]
         if lab.manual:
-            text = lab.label
+            # ‡, not †: † already marks Hemocytes in panel B
+            text = lab.label.replace("†", "‡")
         else:
             f = "<0.001" if lab.fdr < 0.001 else f"{lab.fdr:.3f}"
             text = f"{lab.label} ({lab.go_id}, FDR {f})"
-        # each title carries the program number
-        text = f"Program {p}: {text}"
         ftext(left, y0 + 0.01, text, ha="left", va="top", fontsize=FS)
         ys, yp = y0 + D_TITLE, y0 + D_TITLE + D_STRIP + 0.02
         pa_list = []

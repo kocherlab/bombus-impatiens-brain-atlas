@@ -522,14 +522,14 @@ def plan_zenodo(p: Plan):
         p.link(
             f"{m}/processed/aligned_{sid}.h5ad",
             data_path(f"pipelines/maldi/data/aligned_{sid}.h5ad"),
-            f"MALDI-MSI per-spot peptide intensities, PASTE3-aligned, {sid} "
-            "(fig:neuropeptide_spatial input)",
+            f"MALDI-MSI per-spot intensities in the target-table mass windows, "
+            f"PASTE3-aligned, {sid} (feature-table route; no figure reads it)",
         )
         p.link(
             f"{m}/processed/volume_{sid}.zarr",
             data_path(f"pipelines/maldi/data/volume_{sid}.zarr"),
-            f"MALDI 20 um voxel volume, {sid} (directory; "
-            "fig:neuropeptide_spatial input)",
+            f"MALDI 20 um voxel volume, {sid} (directory; feature-table "
+            "route; no figure reads it)",
         )
         n = sid.split("_")[1]
         for f in (
@@ -541,7 +541,7 @@ def plan_zenodo(p: Plan):
                 f"{m}/processed/princeton_pipeline/{f}",
                 data_path(f"pipelines/maldi/raw_extraction/ion_out/{f}"),
                 f"imzML-derived sNPF@974.5891 / Tk2@993.4757 panel, {sid} "
-                "(fig:neuropeptide_spatial caste difference)",
+                "(fig:neuropeptide_spatial maps)",
             )
         maldi_raw = site_path("maldi_raw")
         p.link(
@@ -557,12 +557,6 @@ def plan_zenodo(p: Plan):
         )
 
     r = SUPP_DATA_PARENT  # also the resources record
-    p.link(
-        f"{r}/microct/Z1224-18TF_Segmentation-Interpolated.tif",
-        data_path("data/microct/Z1224-18TF_Segmentation-Interpolated.tif"),
-        "micro-CT worker brain volume (THIRD-PARTY, K. Pfeiffer, unpublished): "
-        "deposit only with written permission",
-    )
     p.link(
         f"{r}/webviz_bundle",
         data_path("viewer/pages/data"),

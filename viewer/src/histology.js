@@ -18,7 +18,9 @@
    Several stains can be on at once. One stain is drawn in greyscale (the page's light neutral
    on the dark stage): a single channel reads best as plain intensity, and colour would only
    suggest a comparison that is not there. Two or more are composited in one pass, each in its
-   own fluorescence colour, added and clamped — the way a multichannel image is read.
+   own fluorescence colour, added in linear light (see the shader) — the way a multichannel
+   image is read. A stain that has no tiles for a section is read from the section's own image
+   inside the tile pass, so every stain on show is in every quad drawn.
 
    Loading is on intent. Once the atlas is idle the shown brain's small images of the first
    stain are fetched into the HTTP cache (not on save-data or 2g/3g). Hovering, focusing or
@@ -71,9 +73,8 @@ precision highp float;
 layout(location=0) in vec2 aUV;
 uniform mat4 uMVP;
 uniform vec3 uO, uU, uV;                   // quad origin and its two edge vectors (world)
-uniform vec4 uUV;                          // texture window: offset xy, scale zw (a tile's own cell)
-out vec2 vUV;
-void main(){ vUV=uUV.xy+aUV*uUV.zw; gl_Position=uMVP*vec4(uO+aUV.x*uU+aUV.y*uV,1.0); }`;
+out vec2 vUV;                              // position in the quad; the stains' windows are in the FS
+void main(){ vUV=aUV; gl_Position=uMVP*vec4(uO+aUV.x*uU+aUV.y*uV,1.0); }`;
   // One pass over up to four stains: colour × intensity, summed and clamped (dark stage), or
   // the same absorbed from the page (light stage). A program per number of stains on, so a
   // single stain samples one texture, not four (thirty overlapping quads make fill the cost).
@@ -81,11 +82,14 @@ void main(){ vUV=uUV.xy+aUV*uUV.zw; gl_Position=uMVP*vec4(uO+aUV.x*uU+aUV.y*uV,1
     const J = [...Array(n).keys()];
     return `#version 300 es
 precision mediump float;
-in vec2 vUV;
+in highp vec2 vUV;
 ${J.map((j) => `uniform sampler2D uT${j};`).join("\n")}
 uniform vec3 uCol[4];
 uniform float uInt[4], uLo[4], uHi[4], uGam[4];
 uniform float uLight, uFade;
+// texture window per stain: offset xy, scale zw. A tile's own cell for a stain that has tiles;
+// the tile's part of the whole-section image for one that has none (see tilePlan).
+uniform highp vec4 uUV[4];
 out vec4 o;
 // Display transform per stain: black point, white point, gamma, gain, then a soft shoulder
 // (1 - e^-ax, normalised so 1 maps to 1) instead of a hard clip, so bright nuclei keep their
@@ -94,8 +98,17 @@ float lev(float v,int j){
   float x=pow(max((v-uLo[j])/max(uHi[j]-uLo[j],1e-3),0.0),uGam[j])*uInt[j];
   return min((1.0-exp(-1.8*x))/(1.0-exp(-1.8)),1.0);
 }
+// Several stains add as light does: each one's colour x level is taken to linear light, the
+// stains are summed there, and the sum is brought back to display values. Adding the display
+// values themselves over-counts (two stains at half strength would already be full white), so
+// with three or four stains on everything bright clipped to white and the stain under it was
+// gone. A sum that still passes 1 is scaled down as a whole, not clipped per channel, so it
+// keeps its hue: a blue nucleus over red and yellow stays bluer than its surround. The order
+// of the stains does not matter, and a stain alone comes out exactly as it went in.
+vec3 lin(vec3 c){ return pow(max(c,vec3(0.0)),vec3(2.2)); }
+vec3 mixl(vec3 s){ s/=max(1.0,max(s.r,max(s.g,s.b))); return pow(s,vec3(1.0/2.2)); }
 void main(){
-  ${J.map((j) => `float l${j}=lev(texture(uT${j},vUV).r,${j});`).join(" ")}
+  ${J.map((j) => `float l${j}=lev(texture(uT${j},uUV[${j}].xy+vUV*uUV[${j}].zw).r,${j});`).join(" ")}
   // Stains add WITHIN a section; sections stack with premultiplied "over" (blend ONE,
   // ONE_MINUS_SRC_ALPHA), each covering by its own signal × the section's opacity (uFade), so
   // thirty stacked sections layer instead of summing to white.
@@ -103,10 +116,10 @@ void main(){
   if(m<0.004) discard;   // outside the tissue: no blend, no write
   float al=min(m,1.0)*uFade;
   if(uLight>0.5){
-    vec3 a=${J.map((j) => `(1.0-uCol[${j}])*l${j}`).join("+")};
+    vec3 a=${n > 1 ? "mixl(" + J.map((j) => `lin((1.0-uCol[${j}])*l${j})`).join("+") + ")" : "(1.0-uCol[0])*l0"};
     o=vec4(clamp(1.0-a/max(m,1e-3),0.0,1.0)*al,al);
   } else {
-    vec3 c=min(${J.map((j) => `uCol[${j}]*l${j}`).join("+")},vec3(1.0));
+    vec3 c=${n > 1 ? "mixl(" + J.map((j) => `lin(uCol[${j}]*l${j})`).join("+") + ")" : "min(uCol[0]*l0,vec3(1.0))"};
     o=vec4(c/max(m,1e-3)*al,al);
   }
 }`;
@@ -721,10 +734,26 @@ void main(){
   // size). Used only for a section shown at full strength (2D, or picked in 3D): the coarsest
   // level is its base, drawn over the overview and fading in, after which the overview is
   // dropped (the tiles share one per-brain stretch, the overview does not); the finest level
-  // whose size is no more than ~1.5 screen pixels per texel is drawn over that, tile by tile
-  // as they arrive. Only tiles on screen are fetched, nearest the centre first, three at a
-  // time, within a texture budget; least recently used ones are let go.
-  const TILE_BUDGET = PHONE ? 24 : 96;
+  // whose size is no more than ~1.5 screen pixels per texel is drawn in its place, tile by tile
+  // as they arrive: a base tile fades out as the finer tiles over it fade in (see tilePlan).
+  // Only tiles on screen are fetched, nearest the centre first, a few at a time, within a
+  // texture budget; least recently used ones are let go.
+  // The budget has to hold one screenful: a level is shown at up to ~2.1 texels per pixel
+  // (just after the switch to it), so a W x H drawing buffer can ask for 4.4·W·H/512² of its
+  // tiles, plus the base tiles under them. 96 covers that up to about 2600 x 1700; a larger
+  // buffer (a retina laptop is 3000+ wide) would leave the edges of the view on the base
+  // level, so the desktop budget follows the buffer (320 one-byte 514 px textures are 85 MB).
+  // The lite tier keeps 96. Phones get 72 (19 MB): the base level of a native-resolution
+  // pyramid is itself up to 8 x 8 tiles, all on screen when the section is fitted, and with
+  // fewer than that the base never completes, the overview is never dropped and the section
+  // stays soft at every zoom.
+  // Every stain on show has its own tiles (only those are fetched), so the budget is per stain.
+  // A tile is 0.34 MiB (one byte per pixel, 514 px, with mipmaps): four stains at 3200 x 2000
+  // are 592 textures, 199 MiB; the cap is 720 in all (242 MiB), and 256 on phones (86 MiB:
+  // the 8 x 8 base level of all four stains).
+  const tileBudget = (W, H, n) => { n = Math.max(1, n || 1); return PHONE ? Math.min(256, 72 * n) : lite() ? Math.min(384, 96 * n) : Math.min(720, n * Math.max(96, Math.min(320, Math.ceil(4.41 * W * H / (512 * 512)) + 40))); };
+  const tileLoads = () => (PHONE || lite() ? 3 : 6);     // tile fetches in flight at once
+  let TILE_BUDGET = PHONE ? 72 : 96;
   const tcache = new Map();             // key → {t, a, used, pending, failed}
   let tLoading = 0, lastPlan = null;
   const tUpQ = [];
@@ -777,37 +806,77 @@ void main(){
     const px = screenPx(mvp, it.g, W, H);
     // the coarsest level that still gives at least ~one texel per screen pixel (the finest when
     // zoomed past it). The lite tier keeps to the base in 3D; in 2D, one section at a time, it
-    // gets the finer levels too: the tile budget (24 on phones) is what bounds memory there
+    // gets the finer levels too: the tile budget is what bounds memory there
     let fine = base;
     if (!lite() || mode2d) { fine = lvs[0]; for (let j = lvs.length - 1; j >= 0; j--) if (Math.max(lvs[j].w, lvs[j].h) >= px * 1.05) { fine = lvs[j]; break; } }   // never magnified while a finer level exists
-    const draws = [], want = [];
-    lastPlan = { px: Math.round(px), fine: fine.l, levels: lvs.map((v) => [v.l, v.w, v.h]) };
+    const want = [], drawsB = [], drawsF = [];
+    lastPlan = { px: Math.round(px), fine: fine.l, levels: lvs.map((v) => [v.l, v.w, v.h]), budget: TILE_BUDGET, wantBase: 0, wantFine: 0, baseDrawn: 0, baseHidden: 0 };
     let baseAll = true, any = false;
-    for (const lv of fine === base ? [base] : [base, fine]) {
+    // The finer level REPLACES the base where it has arrived; it is not laid over it. Sections
+    // blend with premultiplied "over" and a pixel's coverage is its own signal, so a fine tile
+    // drawn over its base tile gives fine + base·(1 − fine): wherever the sharp image is dark
+    // (the gaps between nuclei, the texture inside one) the base level's blur shows through,
+    // and the view stays as soft as the base however fine the level on top. So the fine level
+    // is planned first (fineA: its on-screen tiles → how far each has faded in, 0 while it is
+    // not in for every stain the base has), and a base tile is drawn at 1 − the least of the fine
+    // tiles on screen over it: a crossfade as they land, nothing once they are all in. Fine
+    // tiles the manifest leaves out (no tissue) and ones off screen do not hold the base up.
+    const fineA = new Map(), ksBase = drawK.filter((k) => tStainOK(T, base, k));
+    const fx = fine.w / base.w, fy = fine.h / base.h;
+    const cover = (tx, ty) => {
+      if (fine === base) return 0;
+      const x0 = Math.floor(tx * fx + 1e-6), x1 = Math.min(fine.nx, Math.ceil(Math.min((tx + 1) * size, base.w) * fx / size - 1e-6));
+      const y0 = Math.floor(ty * fy + 1e-6), y1 = Math.min(fine.ny, Math.ceil(Math.min((ty + 1) * size, base.h) * fy / size - 1e-6));
+      let m = 1, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const a = fineA.get(y * fine.nx + x); if (a !== undefined) { n++; if (a < m) m = a; } }
+      return n ? m : 0;
+    };
+    for (const lv of fine === base ? [base] : [fine, base]) {
       for (let ty = 0; ty < lv.ny; ty++) for (let tx = 0; tx < lv.nx; tx++) {
         if (lv.have && lv.have[ty * lv.nx + tx] !== "1") continue;
         const g = subQuad(it.g, lv, tx, ty, size), vis = ndcBox(mvp, g);
         if (!vis) continue;
         const ks = drawK.filter((k) => tStainOK(T, lv, k));
-        let a = 1, ready = true;
-        const texs = drawK.map((k) => {
-          if (!ks.includes(k)) return null;
+        let a = 1, ready = true, win = null, real = false;
+        const texs = drawK.map((k, j) => {
+          if (!ks.includes(k)) {
+            // A stain with no tiles here (nor at the base) is read from the section's own image
+            // through this tile's window, in the same pass: the tiles then carry every stain
+            // on show, so dropping the overview under them never drops a channel, and a tile
+            // never covers one. Coarser than its neighbours, but there and in register.
+            const ov = it.texs[j];
+            if (!ov || tStainOK(T, base, k)) return null;
+            if (!win) { const u0 = tx * size / lv.w, v0 = ty * size / lv.h; win = [u0, v0, Math.min((tx + 1) * size, lv.w) / lv.w - u0, Math.min((ty + 1) * size, lv.h) / lv.h - v0]; }
+            return { t: ov.t, uv: win };
+          }
           const key = tkey(it.q, k, lv.l, tx, ty), e = tcache.get(key);
           want.push({ key, q: it.q, k, l: lv.l, tx, ty, d: vis.d - (lv === base ? 10 : 0) });
-          if (e && e.t) { e.used = t; e.a = Math.min(1, e.a + (REDUCED ? 1 : dt / 0.25)); a = Math.min(a, e.a); return e.t; }
+          if (lv === base) lastPlan.wantBase++; else lastPlan.wantFine++;
+          if (e && e.t) { e.used = t; e.a = Math.min(1, e.a + (REDUCED ? 1 : dt / 0.25)); a = Math.min(a, e.a); real = true; return e.t; }
           ready = false; return null;
         });
-        if (lv === base && (!ready || a < 1)) baseAll = false;
-        if (texs.some(Boolean)) { draws.push({ g, texs, a, base: lv === base, uv: cellUV(lv, tx, ty, size) }); any = true; }
+        if (lv !== base) {
+          fineA.set(ty * lv.nx + tx, ready && ksBase.every((k) => ks.includes(k)) ? a : 0);
+          // a tile is drawn once it is in for EVERY stain on show: a tile holding one stain, laid
+          // over the level below that holds them all, would cover the others while they load
+          if (real && ready) drawsF.push({ g, texs, a, base: false, uv: cellUV(lv, tx, ty, size) });
+          continue;
+        }
+        if (!ready || a < 1) baseAll = false;
+        if (!real || !ready) continue;
+        any = true;
+        const c = cover(tx, ty);
+        if (c < 1) { drawsB.push({ g, texs, a: a * (1 - c), base: true, uv: cellUV(lv, tx, ty, size) }); lastPlan.baseDrawn++; }
+        else lastPlan.baseHidden++;
       }
     }
-    return { draws, want, skipOverview: any && baseAll };
+    return { draws: drawsB.concat(drawsF), want, skipOverview: any && baseAll };
   }
   function tileRequests(want, t) {
     want.sort((a, b) => a.d - b.d);
     const keep = new Set(want.slice(0, TILE_BUDGET).map((w) => w.key));
     for (const w of want.slice(0, TILE_BUDGET)) {
-      if (tLoading >= 3) break;
+      if (tLoading >= tileLoads()) break;
       const e = tcache.get(w.key);
       if (e && (e.t || e.pending || e.failed)) continue;
       const ent = e || { t: null, a: 0, used: t, pending: false, failed: false };
@@ -978,8 +1047,20 @@ void main(){
     return true;
   }
 
+  // The renderer steps its resolution down when frames are slow. A stained section at half the
+  // screen's resolution is soft and is also given coarser tiles, so the 2D view with histology
+  // on holds the screen's ratio (up to 2; 1.5 on phones), on the full tier only: the lite tier
+  // is where frames are slow, and there the steps stay. Set on change, from the frame loop
+  // (the tier, the switch and the view all change it).
+  let dprFloor = 0;
+  function syncDprFloor() {
+    const R = BIMP.renderer; if (!R || !R.setDprFloor) return;
+    const f = mode2d && on && !lite() ? Math.min(window.devicePixelRatio || 1, PHONE ? 1.5 : 2) : 0;
+    if (f !== dprFloor) { dprFloor = f; R.setDprFloor(f); }
+  }
   function draw(glx, mvp) {
     const t = now(), dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0; lastT = t;
+    syncDprFloor();
     // the home page's section (home.k > 0 only while the story's last step shows it)
     // the home section never survives into the atlas, whatever the caller left it at
     if ((home.k > 0 || home.tex || home.bmp) && document.documentElement.dataset.view === "atlas") dropHome();
@@ -1030,6 +1111,7 @@ void main(){
     // high-resolution tiles for sections shown at full strength
     if (manifest.tiles) {
       const want = [];
+      TILE_BUDGET = tileBudget(gl.drawingBufferWidth, gl.drawingBufferHeight, drawK.length);
       for (const it of items) {
         if (it.q.at < 1) continue;
         it.plan = tilePlan(it, mvp, gl.drawingBufferWidth, gl.drawingBufferHeight, t, dt);
@@ -1074,18 +1156,19 @@ void main(){
     gl.depthMask(false);
     gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // premultiplied over
-    const FULL = [0, 0, 1, 1];
+    const FULL = [0, 0, 1, 1], uvs = new Float32Array(16);
     const quadDraw = (g, texs, a, uv) => {
       gl.uniform3fv(P.o, g.o); gl.uniform3fv(P.u, g.u); gl.uniform3fv(P.v, g.v);
-      gl.uniform4fv(P.uv, uv || FULL);
       for (let j = 0; j < n; j++) {
         const tx = texs[j];
+        uvs.set((tx && tx.uv) || uv || FULL, j * 4);
         const k = drawK[j];
         ints[j] = tx ? opacity * (1 + ((sInt[k] || 1) - 1) * cmix) * (sw[k] || 0) : 0;
         gl.activeTexture(gl.TEXTURE0 + j);
         gl.bindTexture(gl.TEXTURE_2D, tx ? tx.t : black);
       }
       gl.uniform1fv(P.int, ints);
+      gl.uniform4fv(P.uv, uvs);
       gl.uniform1f(P.fade, a);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
@@ -1126,7 +1209,7 @@ void main(){
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fsFor(n)));
     gl.linkProgram(prog);
     const u = (nm) => gl.getUniformLocation(prog, nm);
-    const P = { prog, mvp: u("uMVP"), o: u("uO"), u: u("uU"), v: u("uV"), uv: u("uUV"), col: u("uCol[0]"), int: u("uInt[0]"), light: u("uLight"), fade: u("uFade"),
+    const P = { prog, mvp: u("uMVP"), o: u("uO"), u: u("uU"), v: u("uV"), uv: u("uUV[0]"), col: u("uCol[0]"), int: u("uInt[0]"), light: u("uLight"), fade: u("uFade"),
       lo: u("uLo[0]"), hi: u("uHi[0]"), gam: u("uGam[0]") };
     const cur = gl.getParameter(gl.CURRENT_PROGRAM);
     gl.useProgram(prog);
@@ -1519,9 +1602,14 @@ void main(){
       // and at the screen's own resolution: the 3D view's resolution may have been lowered to
       // keep a million cells moving (renderer adaptDpr, and a 2x cap), which leaves a stained
       // section soft; one section's cells are cheap, so 2D asks for the full density (up to 3x)
-      // and gives the 3D limit back on the way out. If 2D itself runs slow, adaptDpr still steps down.
+      // and gives the 3D limit back on the way out. In 2D adaptDpr may step down only as far as
+      // the screen's own ratio up to 2 (1.5 on phones), not to 1: the tile
+      // level is chosen per drawing-buffer pixel, so each step down both halves the canvas and
+      // holds the finer levels back by the same factor, and a slow frame here is mostly the
+      // cells' vertex work and tile uploads, which a smaller buffer does not buy back.
       const R = BIMP.renderer;
       if (R && R.setDpr && R.getDpr) { saved3d.dpr = R.getDpr(); R.setDpr(Math.min(window.devicePixelRatio || 1, 3)); }
+      syncDprFloor();
       pressed();
       fillPicks();
       rail.update();
@@ -1535,6 +1623,7 @@ void main(){
       const v = saved3d; saved3d = null;
       if (v) {
         if (v.minR != null) BIMP.camera.cam.minR = v.minR;
+        syncDprFloor();
         if (v.dpr && BIMP.renderer && BIMP.renderer.setDpr) BIMP.renderer.setDpr(v.dpr);
         selC = v.selC; slotK = v.slotK; lead = v.lead;
         BIMP.camera.flyTo(v.pose, 900);

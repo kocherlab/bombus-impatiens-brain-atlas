@@ -246,6 +246,10 @@ body.histo-on #layers-histo{display:block}
 .gg-m{background:currentColor}
 .gg-i{border:1.25px solid currentColor}
 .gg-f{border:1.25px dashed currentColor}
+.gene-item .gi-add{flex:none;width:20px;height:20px;border:1px solid var(--faint);border-radius:50%;background:none;color:var(--muted);font:14px/16px var(--mono);cursor:pointer;padding:0}
+.gene-item .gi-add[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gene-item[aria-selected="true"] .gi-add{color:var(--bg);border-color:var(--bg)}
+.gene-co-hint{font-size:11px;line-height:15px;color:var(--faint);margin:2px 0 4px}
 .gene-item>.gg{color:var(--muted);margin-top:4px;align-self:flex-start}
 .gene-item[aria-selected="true"]>.gg{color:var(--bg)}
 .gene-item{justify-content:flex-start}

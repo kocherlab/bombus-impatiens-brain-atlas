@@ -4,31 +4,40 @@ Pipeline: the
 Princeton extraction takes the most intense centroided peak within +/-15 ppm of
 each readout mass per pixel and divides by the pixel's total ion count; PASTE3
 aligns each brain's sections into ``aligned_panel_princeton_<sample>.h5ad``
-(``pipelines/maldi/raw_extraction``). Here the aligned pixels are
-summed over sections in 40 um bins, the worker brain is placed on the queen
+(``pipelines/maldi/raw_extraction``). Here the aligned pixels of all sections
+are averaged in 40 um bins (the per-pixel mean), bins holding fewer than
+``MIN_BIN_PIXELS`` pixels are left out, the worker brain is placed on the queen
 frame by a pinned rigid transform, each map is divided by its median over
 tissue, rotated upright for display and smoothed with a one-bin Gaussian.
 
 Readouts are the single-peak columns the figures use: ``Tk2`` (mature amidated
 tachykinin, [M+H]+ m/z 993.4757) and ``sNPF_v1`` ([M+H]+ m/z 974.5891).
+The export has no ion-mobility dimension: a readout is the signal in its m/z
+window and can include isobaric ions.
 
 MALDI is qualitative here: these maps show where a peptide is, not how
 much of it a caste has.
 
-Reading the maps. The pixels summed here are not every acquired pixel:
+Mean and sum. The pixels binned here are not every acquired pixel:
 ``make_slices.py`` kept a random ``SECTION_SUBSAMPLE`` pixels of each section
 (the canonical ``ion_out`` was built with that cap), so the sampling fraction
-differs between sections. A 40 um bin of
-the SUM therefore adds up intensities over however many sampled pixels of the
-~40 stacked sections overlap it, and its brightness tracks that pixel count
-more closely than the per-pixel mean does. The sum is darker at the tissue
-periphery for that reason, not necessarily because less peptide is there.
-``princeton_maps(column, mean=True)`` divides each bin by its pixel count
-instead; the figures use the sum (``mean=False``). The mean map keeps the
-central focus for both peptides in both castes.
+differs between sections, and the number of sampled pixels in a 40 um bin
+follows how many of the stacked sections overlap it. The figures draw the
+per-pixel mean (``mean=True``, the default), which does not depend on that
+count. The sum of the pixels in each bin (``mean=False``, or
+``BIMP_MALDI_MAP=sum`` in the environment of a figure generator) scales with
+the count and is kept for audits only.
+
+Minimum-pixel rule. A bin mean built from few pixels is noisy, and such bins
+sit at the tissue edge. A mean map keeps a bin only if it holds at least
+``MIN_BIN_PIXELS`` pixels; the other bins are missing (NaN), are not smoothed
+into their neighbours and are drawn as background. The same threshold applies
+to both peptides and both brains.
 """
 
 from __future__ import annotations
+
+import os
 
 import numpy as np
 
@@ -46,6 +55,25 @@ PEPTIDE_MZ = {"Tk2": 993.4757, "sNPF_v1": 974.5891}
 #: must pass this value to reproduce ``ion_out.md5``). Documentation only: the
 #: loader reads the already-subsampled panels and does not use it.
 SECTION_SUBSAMPLE = 4000
+
+#: Which map the figures draw when a caller does not say: ``mean`` (per-pixel
+#: mean with the minimum-pixel rule) or ``sum`` (audit only).
+DISPLAY_MAP = os.environ.get("BIMP_MALDI_MAP", "mean")
+if DISPLAY_MAP not in ("mean", "sum"):
+    raise ValueError(f"BIMP_MALDI_MAP must be 'mean' or 'sum', not {DISPLAY_MAP!r}")
+
+#: Largest relative standard error of a bin mean that a mean map draws.
+MAX_RELATIVE_SE = 0.5
+
+#: Minimum-pixel rule of the mean maps: a 40 um bin is drawn only if it holds
+#: at least this many sampled pixels. The relative standard error of the mean
+#: of n pixels is CV / sqrt(n), with CV the within-bin coefficient of variation
+#: of the pixel intensities (the median over well-populated bins); this is the
+#: smallest n at which it is at most ``MAX_RELATIVE_SE`` for the noisiest of
+#: the four maps (two peptides, two brains).
+#: ``scripts/neuropeptides/maldi_bin_pixel_noise.py`` recomputes it from the
+#: aligned panels and fails if it no longer matches.
+MIN_BIN_PIXELS = 5
 
 UM_PER_PX = 20.0  # acquisition pitch
 BIN_PX = 2.0  # display bins of 2 x 2 pixels = 40 um
@@ -169,20 +197,31 @@ def check_registration():
     )
 
 
-def princeton_maps(column: str, mean: bool = False):
+def princeton_maps(column: str, mean: bool | None = None, min_pixels=None):
     """Upright, median-normalized maps of one readout column for both brains.
 
-    Returns (queen_map, worker_map, vmax, extent_um): NaN off tissue, the worker
-    placed on the queen frame, vmax the 99th percentile over both, extent
-    (0, width, 0, height) in micrometres. Cached per (column, mean).
+    Returns (queen_map, worker_map, vmax, extent_um): NaN off tissue and in
+    bins the minimum-pixel rule leaves out, the worker placed on the queen
+    frame, vmax the 99th percentile over both, extent (0, width, 0, height) in
+    micrometres. Cached per (column, mean, min_pixels).
 
-    ``mean=False`` (the figures' map) sums the intensities of the pixels in each 40 um
-    bin, so brightness follows how many sampled pixels overlap the bin (see the
-    module docstring). ``mean=True`` divides each bin by its pixel count.
+    ``mean=True`` (the figures' map; the default unless ``DISPLAY_MAP`` is
+    ``sum``) divides the summed intensity of each 40 um bin by its pixel count
+    and keeps only bins with at least ``min_pixels`` pixels (default
+    ``MIN_BIN_PIXELS``; an empty bin is always missing). ``mean=False`` sums the
+    pixels of each bin, so brightness follows how many sampled pixels overlap
+    it (see the module docstring); it keeps every tissue bin unless
+    ``min_pixels`` is given.
     """
     from scipy import ndimage
 
-    key = column if not mean else (column, "mean")
+    if mean is None:
+        mean = DISPLAY_MAP == "mean"
+    if min_pixels is None:
+        min_pixels = MIN_BIN_PIXELS if mean else 0
+    if mean:
+        min_pixels = max(int(min_pixels), 1)
+    key = (column, bool(mean), int(min_pixels))
     if key in _CACHE:
         return _CACHE[key]
     if "checked" not in _CACHE:
@@ -193,11 +232,14 @@ def princeton_maps(column: str, mean: bool = False):
     def rast(c, v):
         return np.histogram2d(c[:, 0], c[:, 1], bins=[edges, edges], weights=v)[0].T
 
-    qi = rast(coords["queen"], obs["queen"][column].to_numpy(float))
-    wi = rast(coords["worker"], obs["worker"][column].to_numpy(float))
-    if mean:
-        qi = qi / np.maximum(rast(coords["queen"], np.ones(len(coords["queen"]))), 1)
-        wi = wi / np.maximum(rast(coords["worker"], np.ones(len(coords["worker"]))), 1)
+    def binned(k):
+        total = rast(coords[k], obs[k][column].to_numpy(float))
+        count = rast(coords[k], np.ones(len(coords[k])))
+        if mean:
+            total = total / np.maximum(count, 1)
+        return total, count >= min_pixels
+
+    (qi, vq), (wi, vw) = binned("queen"), binned("worker")
     oq, ow = occs["queen"], occs["worker"]
     _, sh = _place(oq, ow, WORKER_FLIP, WORKER_ANGLE_DEG)
 
@@ -206,40 +248,61 @@ def princeton_maps(column: str, mean: bool = False):
         rotated = ndimage.rotate(a, WORKER_ANGLE_DEG, reshape=False, order=1)
         return ndimage.shift(rotated, sh, order=1)
 
-    wm0 = (ow > IOU_LEVEL).astype(float)
-    wm0r = _xf(wm0)
+    # Kept bins carry weight 1 through each interpolation and the result is
+    # divided by the interpolated weight, so a bin left out by the rule
+    # contributes nothing to its neighbours.
+    wk0 = (ow > IOU_LEVEL).astype(float) * vw
+    wk0r = _xf(wk0)
     wi = np.where(
-        wm0r > WARP_KEEP, _xf(np.nan_to_num(wi) * wm0) / np.maximum(wm0r, 1e-9), np.nan
+        wk0r > WARP_KEEP, _xf(np.nan_to_num(wi) * wk0) / np.maximum(wk0r, 1e-9), np.nan
     )
+    qi = np.where(vq, qi, np.nan)
     ow = _xf(ow)
     mq = ndimage.binary_erosion(oq > TISSUE_CORE, iterations=1)
     mw = ndimage.binary_erosion(ow > TISSUE_CORE, iterations=1)
 
-    def disp(im, mask):
-        ar = ndimage.rotate(
-            np.nan_to_num(im) * mask, DISPLAY_ROT_DEG, reshape=True, order=1
+    def upright(mask):
+        return ndimage.rotate(
+            mask.astype(float), DISPLAY_ROT_DEG, reshape=True, order=1
         )
-        mr = ndimage.rotate(mask.astype(float), DISPLAY_ROT_DEG, reshape=True, order=1)
+
+    def disp(im, mask):
+        kept = mask & np.isfinite(im)
+        ar = ndimage.rotate(
+            np.nan_to_num(im) * kept, DISPLAY_ROT_DEG, reshape=True, order=1
+        )
+        mr = upright(kept)
         return smooth_nan(
             np.where(mr > DISPLAY_KEEP, ar / np.maximum(mr, 1e-9), np.nan), 1.0
         )
 
-    qd = disp(qi / np.median(qi[mq]), mq)
-    wd = disp(wi / np.median(wi[mw]), mw)
+    qd = disp(qi / np.median(qi[mq & np.isfinite(qi)]), mq)
+    wd = disp(wi / np.median(wi[mw & np.isfinite(wi)]), mw)
     vmax = np.nanpercentile(
         np.concatenate([qd[np.isfinite(qd)], wd[np.isfinite(wd)]]), 99
     )
     H, W = qd.shape
     um = BIN_PX * UM_PER_PX
     ext = (0.0, W * um, 0.0, H * um)
+    _CACHE["footprint"] = (upright(mq) > DISPLAY_KEEP, upright(mw) > DISPLAY_KEEP, ext)
     _CACHE[key] = (qd, wd, float(vmax), ext)
     return _CACHE[key]
 
 
-def peptide_map(sample_key: str, peptide: str, mean: bool = False):
+def tissue_footprints():
+    """(queen, worker, extent_um): the tissue bins of the upright display frame,
+    before the minimum-pixel rule. Panels are framed on these, so the frame
+    does not depend on which bins a map leaves out."""
+    if "footprint" not in _CACHE:
+        princeton_maps(next(iter(PEPTIDE_MZ)))
+    return _CACHE["footprint"]
+
+
+def peptide_map(sample_key: str, peptide: str, mean: bool | None = None):
     """(map, extent_um, column) of one brain for 'Tk' or 'sNPF'.
 
-    ``mean=True`` gives the per-pixel mean map instead of the sum the figures use."""
+    ``mean`` as in ``princeton_maps``: the per-pixel mean with the
+    minimum-pixel rule unless told otherwise."""
     column = PEPTIDE_COLUMN[peptide]
     qd, wd, _, ext = princeton_maps(column, mean=mean)
     return (qd if sample_key == "queen" else wd), ext, column

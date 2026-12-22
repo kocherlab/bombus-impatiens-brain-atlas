@@ -16,8 +16,8 @@ percentile of cell centroids projected onto it, so a few stray cells do not
 stretch it). Sections are not square to the slide axes, so the plain x / y
 extents (also printed) under-read a tilted section; a bee brain is much wider
 than tall, so its long axis is left-right. Also printed: ``full`` (the same at
-the 0.05th-99.95th percentiles) and ``maxcal``, the widest extent in ANY direction -- an upper
-bound that picks corner-to-corner diagonals on blocky shapes.
+the 0.05th-99.95th percentiles) and ``maxcal``, the widest extent in ANY direction -- an
+upper bound that picks corner-to-corner diagonals on blocky shapes.
 
 --dapi repeats the measurement on the PASTE3-aligned DAPI stacks
 (figures/alignment_validation/aligned_images.tif): tissue mask -> same caliper,

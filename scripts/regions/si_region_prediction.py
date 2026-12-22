@@ -21,11 +21,11 @@ The figure carries three claims:
 Run:
     PYTHONPATH=src .venv/bin/python scripts/regions/si_region_prediction.py
 
-Reads results/reframe/region_prediction_v3/{scheme_comparison,per_region_f1}.csv
+Reads scheme_comparison.csv and per_region_f1.csv (ten-seed means).
 Writes results/figures/si/figS_region_prediction.{png,pdf}
 
 Every panel uses the canonical 17 (src/bimp_st/cluster_labels.py
-CANONICAL_ORDER), read from the same grid in region_prediction_v3/.
+CANONICAL_ORDER), read from the same grid in region_prediction_v3__tenseed/.
 """
 
 import os
@@ -51,8 +51,8 @@ from bimp_st.si_common import set_style
 _ROOT = Path(
     os.environ.get("BIMP_REGION_PREDICTION_ROOT", REPO / "results" / "reframe")
 )
-DATA_DIR = _ROOT / "region_prediction_v3"
-DATA_DIR_3D = _ROOT / "region_prediction_3d_v2"
+DATA_DIR = _ROOT / "region_prediction_v3__tenseed"
+DATA_DIR_3D = _ROOT / "region_prediction_3d_v2__tenseed"
 
 # Drawn at the printed width (7.2 in canvas, full \linewidth), so these are
 # close to the printed point sizes and the print-scale hook barely rescales.
@@ -434,9 +434,12 @@ def panel_k_sweep(ax, sch):
         ]
         for col, mname, ls, marker in metrics
     ]
+    # Centred in the free band between the Leiden lines (top, y about 0.86+)
+    # and the Tangram lines (below y about 0.67); it overlaps no line.
     ax.legend(
         handles=handles,
-        loc="lower right",
+        loc="center",
+        bbox_to_anchor=(0.5, 0.54),
         fontsize=LEGEND_SIZE,
         frameon=False,
         handlelength=2.2,
@@ -467,9 +470,11 @@ def panel_3d_vs_2d(ax, summary_3d):
     vals_2d = [row_2d[m] for m, _, _ in metrics]
     vals_3d = [row_3d[m] for m, _, _ in metrics]
     err_2d = [
-        row_2d["accuracy_std"] if e == "accuracy_std" else 0 for _, e, _ in metrics
+        row_2d["accuracy_std"] if e == "accuracy_std" else np.nan for _, e, _ in metrics
     ]
-    err_3d = err_2d  # only accuracy_std is tracked per-metric in the CSV
+    err_3d = [
+        row_3d["accuracy_std"] if e == "accuracy_std" else np.nan for _, e, _ in metrics
+    ]
 
     ax.bar(
         x - w / 2,
