@@ -717,6 +717,7 @@ def _plot_composition(ax, comp_df, top_n=8):
 PRINT_GROWTH = 1.15
 # Pixel clearance between a volcano label's box and any plotted point.
 LABEL_CLEAR_PX = 12
+MISREAD_PENALTY_PX = 25  # extra leader length accepted to avoid a misread label
 VOLC_HEADROOM = 0.35  # y units above the data (max 1): the gene-label band
 # Figure-only short forms for long gene names on the volcano panels (the CSVs
 # keep the full names). Shorter labels fit beside their points instead of
@@ -840,6 +841,14 @@ def _place_volcano_labels(ax, specs, pts_xy, guides_x=(), guide_top=0.0):
                         np.hypot(*(pts_px - (np.array(seg[0]) + tt[:, None] * d)).T) < 6
                     )
                     cost += 40.0 * max(int(near.sum()) - 1, 0)
+                    # a label centred nearer to another named point than to its own
+                    # reads as that point's name: penalize
+                    own = np.hypot(xc - pt[0], yc - pt[1])
+                    cost += MISREAD_PENALTY_PX * any(
+                        np.hypot(xc - q[5][0], yc - q[5][1]) < own
+                        for j, q in enumerate(items)
+                        if j != i
+                    )
                     if best is not None and cost >= best[0]:
                         continue
                     best = (cost, box, seg)

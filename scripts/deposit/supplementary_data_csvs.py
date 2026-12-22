@@ -208,6 +208,9 @@ def tidy(df: pd.DataFrame) -> pd.DataFrame:
             df[c] = df[c].map(
                 lambda v, a=old, b=new: v.replace(a, b) if isinstance(v, str) else v
             )
+        if "symbol" in df.columns:  # design sheet cuts "glutamate [NMDA] receptor ..."
+            cut = (df.symbol == "Nmdar1") & (df[c] == "glutamate")
+            df.loc[cut, c] = "glutamate [NMDA] receptor subunit 1"
         if "gene_id" in df.columns and c != "description":
             hit = (df.gene_id.str.lower() == "bimp_v4.3_006191") & (df[c] == "GlyRα1")
             df.loc[hit, c] = GENE_SYMBOLS["bimp_v4.3_006191"]

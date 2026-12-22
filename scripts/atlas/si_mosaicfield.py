@@ -426,7 +426,7 @@ def panel_b(ax_grid, ax_mag, cax, src, tgt, bbox, grid_um=100):
     ax_mag.set_title(
         "Displacement magnitude", fontsize=F_TICK, pad=3, color=INK, fontweight="normal"
     )
-    _scalebar(ax_mag, 500, "white")
+    _scalebar(ax_mag, 500, "white", text="500 µm")
     for a in (ax_grid, ax_mag):
         a.set_xticks([])
         a.set_yticks([])
@@ -482,7 +482,7 @@ def panel_c(axes, zoom_axes, src_raw, tgt_raw, bbox, mag, zoom_h=480):
                 lw=0.8,
             )
         )
-        _scalebar(ax, 500, "white")
+        _scalebar(ax, 500, "white", text="500 µm")
         zax.imshow(
             rgb[zy0 : zy0 + zoom_h, zx0 : zx0 + zoom_w], interpolation="bilinear"
         )
