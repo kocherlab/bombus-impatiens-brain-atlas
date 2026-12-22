@@ -1,14 +1,22 @@
 #!/usr/bin/env python
 """Build the channel spec for PASTE alignment from Bombus_MALDI_targets.tsv.
 
-- ALIGNMENT channels: every neuropeptide EXCEPT sNPF (BIMP_v4.3_005730) and
-  Tk (BIMP_v4.3_009257), as (gene_isoform x adduct). Each channel carries the
-  list of mature-fragment m/z for that adduct; per-pixel intensity = max over
-  those fragment windows (aggregation='max').
-- READOUT channels (collaborator, NOT used to drive alignment): sNPF_v1 @
-  974.5891, Tk2 @ 993.4757.
+- ALIGNMENT channels: every neuropeptide precursor EXCEPT sNPF
+  (BIMP_v4.3_005730) and Tk (BIMP_v4.3_009257), as (gene_isoform x adduct).
+  Each channel carries the list of fragment m/z of the target table for that
+  adduct; per-pixel intensity = max over those windows (aggregation='max').
+  They are features for PASTE3, spatial landmarks and not peptide
+  identifications: the table cuts each precursor at every Lys and Arg.
+- READOUT channels (NOT used to drive alignment): sNPF_v1 @ 974.5891
+  (SPSLRLRF-amide, [M+H]+) and Tk2 @ 993.4757 (APMGFQGMR-amide, [M+H]+).
 
 Writes channel_spec.json: {channels: [{name, mz:[...], role}], ppm}
+
+The committed channel_spec.json, which the canonical ``ion_out`` was extracted
+with (``ion_out.md5``), is this script run on
+``data/panel/_superseded/Bombus_MALDI_targets.tsv``; pass that table as the
+first argument to reproduce it. The default table has recomputed masses
+(``fix_target_masses.py``) and gives different alignment windows.
 """
 
 import json
@@ -47,7 +55,7 @@ for name in sorted(channels):
     spec["channels"].append(
         {"name": name, "mz": sorted(channels[name]), "role": "align"}
     )
-# collaborator readout channels (their focal SCiLS m/z, not the sheet)
+# readout channels: fixed m/z, not taken from the table
 spec["channels"].append({"name": "sNPF_v1", "mz": [974.5891], "role": "readout"})
 spec["channels"].append({"name": "Tk2", "mz": [993.4757], "role": "readout"})
 

@@ -154,7 +154,9 @@ def _kc_enrichment(expr, mask, kc_flags):
 
 def _load_maldi_obs(sample_key, peptide):
     """Upright median-normalized MALDI map of one brain for 'Tk' or 'sNPF'
-    (bimp_st.maldi). Returns (img, extent, vmin, vmax, readout column)."""
+    (bimp_st.maldi: the per-pixel mean, NaN off tissue and in bins under the
+    minimum-pixel rule). Returns (img, extent, vmin, vmax, readout column);
+    vmax is the MALDI_PANEL_VMAX_PCTL percentile of the bins the map keeps."""
     img, ext, column = maldi.peptide_map(sample_key, peptide)
     img = img.copy()
     finite = img[np.isfinite(img)]

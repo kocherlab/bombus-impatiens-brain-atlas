@@ -20,7 +20,7 @@ const read = (f) => readFileSync(join(SRC, f), "utf8");
 // dependency order
 const MODULES = [
   "palette.js", "mat4.js", "shaders.js", "camera.js",
-  "decode.js", "state.js", "renderer.js", "ui.js", "tour.js", "boot.js",
+  "decode.js", "state.js", "renderer.js", "genesearch.js", "ui.js", "tour.js", "boot.js",
 ];
 
 const css = read("styles.css");

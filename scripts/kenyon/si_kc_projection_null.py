@@ -47,6 +47,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.transforms import Bbox
 
 from bimp_st.nine_region_common import KC_POPULATION_COLORS, KC_POPULATION_DISPLAY
 from bimp_st.paths import REPO  # noqa: E402
@@ -129,30 +130,29 @@ def panel_b(ax):
         left += c[t].values
     ax.set_yticks(y, [RNAME[r] for r in REGIONS])
     ax.set_xlabel("% of region, after restricting to the 4 named types")
-    ax.set_xlim(0, 100)
+    # Bars end at 100; the x limit is extended so the control-row labels sit
+    # to the right of each bar, clear of the coloured segments.
+    ax.set_xlim(0, 128)
+    ax.set_xticks(range(0, 101, 20))
     ax.axhline(y[2] - 0.5, color="#666666", lw=0.9, ls="--", zorder=5)
     # Annotate each negative-control row with its panel-A Kenyon-cell mass,
-    # centred in the Class II segment (the widest one in every control row,
-    # so there is room) rather than outside the axes: these rows are built by
-    # renormalising a small share of each cell's probability mass, so the
-    # composition is context, not a precise reading -- unlike the KC
-    # compartments, where much more of the mass is on Kenyon columns.
+    # to the right of the bar: these rows are built by renormalising a small
+    # share of each cell's probability mass, so the composition is context,
+    # not a precise reading -- unlike the KC compartments, where much more of
+    # the mass is on Kenyon columns.
     for r in ("medulla", "lamina", "lobula", "none"):
         i = REGIONS.index(r)
-        x0 = c.loc[r, "Large"] + c.loc[r, "Middle"] + c.loc[r, "Small"]
         ax.text(
-            x0 + c.loc[r, "Class II"] / 2,
+            101.5,
             y[i],
-            f"KC mass\n{kcmass.loc[r, 'mean'] * 100:.1f}%",
+            f"KC mass {kcmass.loc[r, 'mean'] * 100:.1f}%",
             va="center",
-            # Dark text: the Class II segment is the light yellow of the
-            # shared palette, where white would not read.
-            ha="center",
+            ha="left",
             fontsize=6.0,
             color="#222222",
-            fontweight="bold",
-            linespacing=0.95,
+            fontweight="normal",
             zorder=6,
+            clip_on=False,
         )
     # One legend for B and C (same four types, same colours).
     ax.legend(
@@ -169,12 +169,112 @@ def panel_b(ax):
     return c
 
 
+def _place_control_labels(ax, pending):
+    """Put each red control label where it clears all artists.
+
+    Candidates run from the right end of the dashed line outwards. A candidate
+    is accepted only if its rendered box overlaps no bar, dashed line or
+    earlier label and stays inside the figure, so placement is measured, not
+    guessed.
+    """
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    fig_bb = fig.bbox
+    # Obstacles in display pixels: every bar, and every dashed segment as a
+    # thin box (LineCollection extents are unusable for hlines).
+    obstacles = [p.get_window_extent(renderer) for p in ax.patches]
+    n_bars = len(obstacles)
+    for coll in ax.collections:
+        for path in coll.get_paths():
+            pts = ax.transData.transform(path.vertices)
+            obstacles.append(
+                Bbox.from_extents(
+                    pts[:, 0].min(), pts[:, 1].min() - 1.5,
+                    pts[:, 0].max(), pts[:, 1].max() + 1.5,
+                )
+            )
+    placed = []
+    # Low lines first: their leaders are the hardest to route, so they claim
+    # room before the higher labels are placed.
+    for x0, x1, y, text in sorted(pending, key=lambda p: p[2]):
+        chosen = None
+        # Right of the line first, then left of it; nudge up and down only
+        # as far as needed.
+        for ha, ax_x in (("left", x1 + 0.03), ("right", x0 - 0.03)):
+            for dy in (0, 6, -6, 12, -12):
+                t = ax.text(
+                    ax_x,
+                    y + dy,
+                    text,
+                    ha=ha,
+                    va="center",
+                    fontsize=6.0,
+                    color="#B3261E",
+                    linespacing=0.95,
+                    clip_on=False,
+                )
+                bb = t.get_window_extent(renderer).expanded(1.03, 1.15)
+                inside = fig_bb.contains(bb.x0, bb.y0) and fig_bb.contains(
+                    bb.x1, bb.y1
+                )
+                clear = not any(bb.overlaps(b) for b in obstacles + placed)
+                if inside and clear:
+                    chosen = t
+                    break
+                t.remove()
+            if chosen is not None:
+                break
+        if chosen is not None:
+            placed.append(chosen.get_window_extent(renderer))
+            continue
+        # No clear spot beside the line: put the label in the free band above
+        # the tallest bar, joined to the end of its dashed line by a leader.
+        top_free = ax.get_ylim()[1] * 0.80
+        for band_y, ha in [
+            (b, h)
+            for h in ("left", "right")
+            for b in (top_free, top_free + 9, top_free + 18, top_free - 9)
+        ]:
+            t = ax.text(
+                x1 + 0.03 if ha == "left" else x1 - 0.03,
+                band_y,
+                text,
+                ha=ha,
+                va="center",
+                fontsize=6.0,
+                color="#B3261E",
+                linespacing=0.95,
+                clip_on=False,
+            )
+            bb = t.get_window_extent(renderer).expanded(1.03, 1.15)
+            lead = ax.transData.transform([[x1, y], [x1, band_y]])
+            leader = Bbox.from_extents(
+                lead[:, 0].min() - 1, lead[:, 1].min(),
+                lead[:, 0].max() + 1, lead[:, 1].max(),
+            )
+            inside = fig_bb.contains(bb.x0, bb.y0) and fig_bb.contains(bb.x1, bb.y1)
+            if inside and not any(bb.overlaps(b) for b in obstacles + placed):
+                if not any(leader.overlaps(b) for b in obstacles[:n_bars] + placed):
+                    ax.plot(
+                        [x1, x1], [y, band_y - 3],
+                        color="#B3261E", lw=0.6, zorder=6,
+                    )
+                    placed.append(bb)
+                    placed.append(leader)
+                    chosen = t
+                    break
+            t.remove()
+        if chosen is None:
+            raise RuntimeError(f"no clear position for control label {text!r}")
+
+
 def panel_c(ax):
     c = pd.read_csv(DATA / "morph_comp_by_region.csv", index_col=0)
     ex = pd.read_csv(DATA / "morph_expectation_check.csv").set_index("type")
     kc3 = ["kc_ic", "kc_nc", "kc_oc"]
     x = np.arange(len(kc3))
     w = 0.2
+    pending = []
     for i, t in enumerate(TYPES):
         v = c.loc[kc3, t].values
         ax.bar(x + (i - 1.5) * w, v, w, color=TCOL[t], label=TLAB[t], zorder=3)
@@ -200,16 +300,6 @@ def panel_c(ax):
         neg_v = float(c.loc[CONTROLS, t].max())
         neg_r = c.loc[CONTROLS, t].idxmax()
         ok = bool(v[j] > neg_v)
-        ax.text(
-            x[j] + (i - 1.5) * w,
-            v[j] + 0.9,
-            "✓" if ok else "✗",
-            ha="center",
-            va="bottom",
-            fontsize=8,
-            color="#1A7F37" if ok else "#B3261E",
-            fontweight="bold",
-        )
         # Best-negative-control level for this type, as a dashed ceiling
         # spanning its three bars -- makes the control-aware comparison
         # visible instead of implicit.
@@ -219,28 +309,16 @@ def panel_c(ax):
         x0, x1 = x[j] + (i - 1.5) * w - w / 2, x[j] + (i - 1.5) * w + w / 2
         ax.hlines(neg_v, x0, x1, color="#555555", lw=0.9, ls=(0, (3, 2)), zorder=6)
         if not ok:
-            # Failing case (Class II): the ceiling sits above the expected
-            # bar -- label which negative-control region beats it, since an
-            # X alone does not say by how much or against what.
-            # Right of the short line, level with it: never above the bar
-            # (where the check/cross mark sits) and never over the tall Large
-            # bar on its left. For the last compartment this runs past the
-            # axis end, into the margin.
-            ax.text(
-                x1 + 0.03,
-                neg_v,
-                f"{RNAME[neg_r]}\n{neg_v:.0f}%",
-                ha="left",
-                va="center",
-                fontsize=6.0,
-                color="#B3261E",
-                linespacing=0.95,
-                clip_on=False,
-            )
+            # Failing case: the dashed ceiling sits above the expected bar, so
+            # name the control region that beats it. Placed after all bars are
+            # drawn, at the first candidate position that clears every bar,
+            # dashed line and other label (see _place_control_labels).
+            pending.append((x0, x1, neg_v, f"{RNAME[neg_r]}\n{neg_v:.0f}%"))
     ax.set_xticks(x, [RNAME[r] for r in kc3])
     ax.set_ylabel("% of compartment")
     top = max(c.loc[kc3, TYPES].values.max(), c.loc[CONTROLS, TYPES].values.max())
     ax.set_ylim(0, top * 1.30)
+    _place_control_labels(ax, pending)
     n_pass = int(ex["control_argmax_pass"].sum())
     # No panel title: a legend gloss, and caption (C) carries the
     # comparison and its numbers.
@@ -287,7 +365,11 @@ def main():
 
     out = OUT / "figS_kc_projection_null.png"
     fig.savefig(out, dpi=300, bbox_inches="tight")
-    fig.savefig(OUT / "figS_kc_projection_null.pdf", bbox_inches="tight")
+    fig.savefig(
+        OUT / "figS_kc_projection_null.pdf",
+        bbox_inches="tight",
+        metadata={"CreationDate": None},
+    )
     plt.close(fig)
     print(f"Saved {out}")
     print(

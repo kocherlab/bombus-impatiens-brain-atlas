@@ -37,6 +37,13 @@ git -C "$REPO" fetch -q origin gh-pages
 WT="$(mktemp -d "${TMPDIR:-/tmp}/bimp-ghp.XXXXXX")"
 git -C "$REPO" worktree add -q --detach "$WT" origin/gh-pages
 
+# the manifests of the site being replaced: its gene entries are carried over and its tiles must
+# survive (deploy/site_genes.py). GENES_MANIFEST names another manifest to take the gene entries
+# from, for the first build after new gene files went up.
+DEP="$(mktemp -d "${TMPDIR:-/tmp}/bimp-ghp-live.XXXXXX")"; mkdir -p "$DEP/data/histo"
+cp "$WT/data/manifest.json" "$DEP/data/manifest.json"
+if [[ -f "$WT/data/histo/manifest.json" ]]; then cp "$WT/data/histo/manifest.json" "$DEP/data/histo/manifest.json"; fi
+
 # mirror pages/ by clearing the worktree (all but its .git link) and copying, rather than rsync
 # --delete with a protect filter, which macOS's built-in rsync ignores (it deleted the .git link)
 find "$WT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
@@ -61,6 +68,17 @@ if os.path.exists(hp):
     json.dump(h, open(hp, "w"), separators=(",", ":"))
 print("genesBase", genes, "| tiles", tiles)
 EOF
+
+# The genes Worker is not re-uploaded here, and a gene file is only valid with the scale of the
+# manifest entry naming it: the gene entries (file, scale, kind, order) are those of the deployed
+# manifest, names as built. Then the guard: canonical inferred genes (genes/c<NNNN>.b4), no
+# absolute path, the page's lite index of the manifest's version, every deployed section's tiles
+# kept. A build that fails it would point the site back at superseded files without an error.
+"$GATE_PY" "$APP/deploy/site_genes.py" overlay "$WT/data/manifest.json" --from "${GENES_MANIFEST:-$DEP/data/manifest.json}"
+if [[ -f "$WT/data/histo/manifest.json" ]]; then "$GATE_PY" "$APP/deploy/site_genes.py" relative-atlas "$WT/data/histo/manifest.json"; fi
+"$GATE_PY" "$APP/deploy/site_genes.py" check "$WT" --deployed "$DEP" \
+  || { echo "site check failed: nothing committed (worktree: $WT)" >&2; exit 1; }
+rm -rf "$DEP"
 
 du -sh "$WT"
 git -C "$WT" add -A

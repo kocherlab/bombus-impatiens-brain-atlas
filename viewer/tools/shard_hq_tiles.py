@@ -22,6 +22,15 @@ Writes, next to histo_tiles_hq/:
     section's own `path` over the manifest-wide one; stains missing from an HQ
     section are simply not tiled there (the overview still shows them).
 Checks that every tile the manifest names for an HQ section exists in its shard.
+
+The native set (`histology_slurm/05_tiles_native.sbatch`) uses the same script:
+
+    python3 viewer/tools/shard_hq_tiles.py [data] --tiles-dir histo_tiles_native \
+        --prefix native [--dry-run]
+
+(shards `histo_tiles_native_shards/native{n}/`, hosts `bimp-st-tiles-native{n}`).
+`--dry-run` prints the shard plan and checks every tile exists; it writes nothing.
+`--manifest` names another manifest to rewrite (default `<data>/histo/manifest.json`).
 """
 
 import argparse
@@ -39,14 +48,21 @@ ap.add_argument(
     default=19000,
     help="per shard (Cloudflare free plan: 20,000)",
 )
-ap.add_argument("--host", default="https://bimp-st-tiles-hq{n}.kocherlab.workers.dev/")
+ap.add_argument("--tiles-dir", default="histo_tiles_hq", help="tile set under data/")
+ap.add_argument("--prefix", default="hq", help="shard folder / Worker suffix")
+ap.add_argument(
+    "--host",
+    default=None,
+    help="default https://bimp-st-tiles-{prefix}{n}.kocherlab.workers.dev/",
+)
+ap.add_argument("--manifest", type=Path, default=None)
+ap.add_argument("--dry-run", action="store_true", help="plan and check only")
 a = ap.parse_args()
+a.host = a.host or f"https://bimp-st-tiles-{a.prefix}" + "{n}.kocherlab.workers.dev/"
 
-src = a.data / "histo_tiles_hq"
+src = a.data / a.tiles_dir
 ti = json.loads((src / "tiles.json").read_text())
 tpl = ti["tiles"]["path"].split("{caste}", 1)[1]  # /{ii}/{key}/{l}/{tx}_{ty}.webp
-man_p = a.data / "histo" / "manifest.json"
-man = json.loads(man_p.read_text())
 
 
 def tiles_of(caste, i, e):
@@ -80,29 +96,44 @@ for caste in ("queen", "worker"):
 if cur:
     shards.append(cur)
 
-out = a.data / "histo_tiles_hq_shards"
-if out.exists():
-    shutil.rmtree(out)
-by = {c: {s["i"]: s for s in v["sections"]} for c, v in man["castes"].items()}
-missing = 0
+out = a.data / f"{a.tiles_dir}_shards"
+man_p = a.manifest or a.data / "histo" / "manifest.json"
+if not a.dry_run:
+    man = json.loads(man_p.read_text())
+    by = {c: {s["i"]: s for s in v["sections"]} for c, v in man["castes"].items()}
+    if out.exists():
+        shutil.rmtree(out)
+missing, empty = 0, 0
 for sn, shard in enumerate(shards, 1):
     host = a.host.format(n=sn)
+    nbytes = 0
     for caste, i, e, files in shard:
         for f in files:
-            s, d = src / f, out / f"hq{sn}" / f
+            s, d = src / f, out / f"{a.prefix}{sn}" / f
             if not s.exists():
                 missing += 1
+                continue
+            size = s.stat().st_size
+            nbytes += size
+            empty += size == 0
+            if a.dry_run:
                 continue
             d.parent.mkdir(parents=True, exist_ok=True)
             try:
                 os.link(s, d)
             except OSError:
                 shutil.copy2(s, d)
-        by[caste][int(i)]["tiles"] = dict(e, path=host + "{caste}" + tpl)
+        if not a.dry_run:
+            by[caste][int(i)]["tiles"] = dict(e, path=host + "{caste}" + tpl)
+    secs = [f"{c[0]}{i}" for c, i, _, _ in shard]
     print(
-        f"hq{sn}: {sum(len(x[3]) for x in shard):,} files, {len(shard)} "
-        f"sections -> {host}"
+        f"{a.prefix}{sn}: {sum(len(x[3]) for x in shard):,} files, "
+        f"{nbytes / 1e6:.0f} MB, {len(shard)} sections ({secs[0]}-{secs[-1]}) "
+        f"-> {host}"
     )
+if a.dry_run:
+    print(f"dry run: {len(shards)} shard(s); missing tiles {missing}, empty {empty}")
+    sys.exit(1 if missing or empty else 0)
 
 if "tiles" not in man:  # the viewer needs the global block
     man["tiles"] = {k: v for k, v in ti["tiles"].items() if k != "path"}

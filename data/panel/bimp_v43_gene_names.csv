@@ -652,7 +652,7 @@ BIMP_v4.3_000650,,PDZ and LIM domain protein 4,protein_coding,,,Zasp52,FBgn02659
 BIMP_v4.3_000651,,uncharacterized protein,protein_coding,,,dikar,FBgn0261934,Dikar,,rbh,domain only,29.2,21.7,1.2e-77,288,,,dikar|FBgn0261934
 BIMP_v4.3_000652,,putative G-protein coupled receptor CG31760,protein_coding,,,,FBgn0051760,,smog,rbh_one_to_many,high,56.4,77.3,2.0e-263,762,,,smog|FBgn0051760|FBgn0051660|pog
 BIMP_v4.3_000653,hd,humpty dumpty,protein_coding,,,hd,FBgn0086695,Protein downstream neighbor of son homolog,,rbh,moderate,37.6,98.6,1.3e-108,336,,,hd|Protein downstream neighbor of son homolog|FBgn0086695
-BIMP_v4.3_000654,,methyl farnesoate epoxidase,protein_coding,,,Cyp303a1,FBgn0001992,Probable cytochrome P450 303a1,,best_hit_not_reciprocal,low,34.3,92.6,2.4e-94,295,fly gene's best bee hit is BIMP_v4.3_002627; near tie with Cyp305a1,,
+BIMP_v4.3_000654,,methyl farnesoate epoxidase,protein_coding,mfe,"Methyl farnesoate epoxidase (CYP15A1 family), the last step of juvenile hormone III synthesis",Cyp303a1,FBgn0001992,Probable cytochrome P450 303a1,,best_hit_not_reciprocal,low,34.3,92.6,2.4e-94,295,fly gene's best bee hit is BIMP_v4.3_002627; near tie with Cyp305a1,mfe|Mfe|Cyp15a1|CYP15A1|methyl farnesoate epoxidase|JH epoxidase,methyl farnesoate epoxidase
 BIMP_v4.3_000655,,uncharacterized protein,protein_coding,,,fru,FBgn0004652,Sex determination protein fruitless,,best_hit_not_reciprocal,low,46.0,22.4,1.1e-27,117,fly gene's best bee hit is BIMP_v4.3_002908; near tie with lola,,
 BIMP_v4.3_000656,,uncharacterized lncRNA,lncRNA,,,,,,,none,,,,,,,,
 BIMP_v4.3_000657,,jerky protein homolog-like,protein_coding,,,,,,,none,,,,,,,,
@@ -1048,8 +1048,8 @@ BIMP_v4.3_001046,A4,apolipophorin-III-like protein,protein_coding,,,,,,,none,,,,
 BIMP_v4.3_001047,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_001048,,protein phosphatase 1H,protein_coding,,,PP2C,FBgn0031194,protein-serine/threonine phosphatase,,rbh,moderate,38.8,87.1,2.1e-94,299,,,PP2C|protein-serine/threonine phosphatase|FBgn0031194
 BIMP_v4.3_001049,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
-BIMP_v4.3_001050,,vitellogenin,protein_coding,,,,,,,none,,,,,,,Vg|vitellogenin,
-BIMP_v4.3_001051,,vitellogenin,protein_coding,,,,,,,none,,,,,,,Vg|vitellogenin,
+BIMP_v4.3_001050,,vitellogenin,protein_coding,Vg-like,Vitellogenin-like: short paralog of Vgn (N-terminal lipid-binding domain only); on the Xenium panel,,,,,none,,,,,,,Vg-like|Vg|vitellogenin|vitellogenin-like,vitellogenin
+BIMP_v4.3_001051,,vitellogenin,protein_coding,,Short vitellogenin paralog (N-terminal lipid-binding domain only); not on the Xenium panel,,,,,none,,,,,,,Vg|vitellogenin,
 BIMP_v4.3_001052,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_001053,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_001054,Kank,KN motif and ankyrin repeat domain-containing protein 2 kank,protein_coding,,,Kank,FBgn0027596,Kank,,rbh,moderate,31.9,73.4,1.7e-70,255,,,Kank|dKank|FBgn0027596
@@ -1666,7 +1666,7 @@ BIMP_v4.3_001664,,uncharacterized lncRNA,lncRNA,,,,,,,none,,,,,,,,
 BIMP_v4.3_001665,Hipk,Homeodomain interacting protein kinase,protein_coding,,,Hipk,FBgn0035142,Serine/threonine-protein,,rbh,high,68.4,50.3,1.5e-284,841,,,Hipk|DHIPK2|HIPK2|Serine/threonine-protein|FBgn0035142
 BIMP_v4.3_001666,,protein YIPF1,protein_coding,,,CG4645,FBgn0030435,Protein YIPF,,rbh,high,49.4,80.8,1.1e-66,213,,,CG4645|Protein YIPF|FBgn0030435
 BIMP_v4.3_001667,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
-BIMP_v4.3_001668,,vitellogenin-4,protein_coding,,,cv-d,FBgn0265048,Crossveinless d,,rbh,moderate,28.4,67.0,1.2e-96,342,,Vg|vitellogenin,cv-d|Crossveinless d|FBgn0265048
+BIMP_v4.3_001668,,vitellogenin-4,protein_coding,vitellogenin-4,Vitellogenin-4; on the Xenium panel,cv-d,FBgn0265048,Crossveinless d,,rbh,moderate,28.4,67.0,1.2e-96,342,,vitellogenin-4|Vg|vitellogenin,cv-d|Crossveinless d|FBgn0265048|vitellogenin-4
 BIMP_v4.3_001669,mRpS9,mitochondrial ribosomal protein S9,protein_coding,,,,,,,none,,,,,,,,mRpS9
 BIMP_v4.3_001670,wtrw,ankyrin repeat domain 61 water witch,protein_coding,,,wtrw,FBgn0260005,Water witch,TrpA1,rbh_one_to_many,high,45.8,88.7,3.4e-194,584,,,wtrw|TrpA1|153412_at|CT29234|dTRPA3|trpA3|ww|Water witch|FBgn0260005|FBgn0035934|Anktm1|Transient receptor potential cation channel subfamily A member 1
 BIMP_v4.3_001671,mh,DNA-dependent metalloprotease SPRTN,protein_coding,,,mh,FBgn0267977,Protein with SprT-like domain at the N terminus,,rbh,moderate,53.5,32.1,1.2e-66,232,,,mh|fs(1)1182|fs(1)A1182|Protein with SprT-like domain at the N terminus|FBgn0267977
@@ -3373,7 +3373,7 @@ BIMP_v4.3_003371,ImpE1,Ecdysone-inducible gene E1,protein_coding,,,ImpE1,FBgn000
 BIMP_v4.3_003372,,elongation factor Tu,protein_coding,,,mEFTu1,FBgn0024556,Elongation factor Tu,eEFSec,rbh_one_to_many,high,72.7,90.0,1.9e-229,638,,,"mEFTu1|eEFSec|dTUFm|EF-Tu1|eftu-M|EfTuM|mtEF-Tu|TUFm|Elongation factor Tu|FBgn0024556|FBgn0034627|deEFsec|dEFsec|EFSec|Eftu|Eukaryotic translation elongation factor, selenocysteine-specific"
 BIMP_v4.3_003373,,FAD synthase,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_003374,,uncharacterized protein,protein_coding,,,CG12093,FBgn0035372,DUF3105 domain-containing protein,,rbh,moderate,39.0,57.5,1.5e-38,140,,,CG12093|DUF3105 domain-containing protein|FBgn0035372
-BIMP_v4.3_003375,Syx1A,syntaxin 1A,protein_coding,,,Syx1A,FBgn0013343,Syntaxin-1A,Syx4,rbh_one_to_many,high,77.7,99.3,2.0e-147,415,,,Syx1A|Syx4|syx-1A|Syntaxin-1A|FBgn0013343|FBgn0024980|Syntaxin-4
+BIMP_v4.3_003375,Syx1A,syntaxin 1A,protein_coding,syntaxin 1A,,Syx1A,FBgn0013343,Syntaxin-1A,Syx4,rbh_one_to_many,high,77.7,99.3,2.0e-147,415,,syntaxin 1A|syntaxin-1A|Syx1A,Syx1A|Syx4|syx-1A|Syntaxin-1A|FBgn0013343|FBgn0024980|Syntaxin-4|syntaxin 1A
 BIMP_v4.3_003376,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_003377,Ran,"RAN, member RAS oncogene family",protein_coding,,,Ran,FBgn0020255,GTP-binding nuclear protein Ran,Ran-like,rbh_one_to_many,high,90.8,100.0,2.6e-145,403,,,Ran|Ran-like|Ran10A|GTP-binding nuclear protein Ran|FBgn0020255|FBgn0036497|GTP-binding nuclear protein Ran-like
 BIMP_v4.3_003378,,transmembrane protein 222,protein_coding,,,CG8372,FBgn0032000,Transmembrane protein 222,,rbh,high,55.1,84.8,4.6e-66,200,,,CG8372|Transmembrane protein 222|FBgn0032000
@@ -4043,7 +4043,7 @@ BIMP_v4.3_004041,,uncharacterized protein,protein_coding,,,Cht6,FBgn0263132,Chit
 BIMP_v4.3_004042,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_004043,Actn,alpha actinin,protein_coding,,,Actn,FBgn0000667,"Alpha-actinin, sarcomeric",,rbh,high,92.1,99.3,0.0e+00,1622,,,"Actn|fliA|Alpha-actinin, sarcomeric|FBgn0000667"
 BIMP_v4.3_004044,,uncharacterized protein,protein_coding,,,CG11771,FBgn0039252,Peptidase M3A/M3B catalytic domain-containing protein,,rbh,high,42.2,93.6,1.7e-201,587,,,CG11771|Peptidase M3A/M3B catalytic domain-containing protein|FBgn0039252
-BIMP_v4.3_004045,,acetylcholinesterase,protein_coding,,,Ace,FBgn0000024,Acetylcholinesterase,,best_hit_not_reciprocal,low,37.9,80.6,2.7e-132,403,fly gene's best bee hit is BIMP_v4.3_010173,,
+BIMP_v4.3_004045,,acetylcholinesterase,protein_coding,AChE,Acetylcholinesterase (the panel's AChE); fly Ace's reciprocal best hit is BIMP_v4.3_010173 (AChE-2),Ace,FBgn0000024,Acetylcholinesterase,,best_hit_not_reciprocal,low,37.9,80.6,2.7e-132,403,fly gene's best bee hit is BIMP_v4.3_010173,AChE|Ace|acetylcholinesterase,acetylcholinesterase
 BIMP_v4.3_004046,,transcription initiation factor TFIID subunit 6,protein_coding,,,Taf6,FBgn0010417,Transcription initiation factor TFIID subunit 6,mia,rbh_one_to_many,high,67.1,73.6,3.1e-218,621,,,Taf6|mia|Taf60|Transcription initiation factor TFIID subunit 6|FBgn0010417|FBgn0014342|dmTAF6b|dTAF6L|dTAF[[II]]60|ms(3)570|TAF|TAF60-2|TAF6L|TAF[[II]]|Meiosis I arrest
 BIMP_v4.3_004047,,RCC1 and BTB domain-containing protein 1-like,protein_coding,,,HERC2,FBgn0031107,Probable E3 ubiquitin-protein ligase HERC2,,best_hit_not_reciprocal,low,33.0,55.1,9.7e-42,161,fly gene's best bee hit is BIMP_v4.3_004687,,
 BIMP_v4.3_004048,,RCC1 and BTB domain-containing protein 1-like,protein_coding,,,HERC2,FBgn0031107,Probable E3 ubiquitin-protein ligase HERC2,,best_hit_not_reciprocal,low,32.1,55.8,4.1e-40,156,fly gene's best bee hit is BIMP_v4.3_004687,,
@@ -4135,7 +4135,7 @@ BIMP_v4.3_004133,Kpc2,Kip1 ubiquitination-promoting complex subunit 2,protein_co
 BIMP_v4.3_004134,,uncharacterized protein,protein_coding,,,CG10874,FBgn0031395,Coiled-coil domain-containing protein 28B,,rbh,moderate,54.1,43.3,1.4e-28,109,,,CG10874|Coiled-coil domain-containing protein 28B|FBgn0031395
 BIMP_v4.3_004135,Tgt,tRNA-guanine transglycosylase,protein_coding,,,Tgt,FBgn0031321,Queuine tRNA-ribosyltransferase catalytic subunit,,rbh,high,66.7,98.0,2.1e-199,556,,,Tgt|Queuine tRNA-ribosyltransferase catalytic subunit|FBgn0031321
 BIMP_v4.3_004136,Rab40,RAS oncogene family member Rab40,protein_coding,,,Rab40,FBgn0030391,Rab40,,rbh,high,82.3,74.8,8.3e-134,379,,,Rab40|Q8IR80|FBgn0030391
-BIMP_v4.3_004137,Hsp90,heat shock protein 90,protein_coding,,,Hsp83,FBgn0001233,Heat shock protein 83,,best_hit_not_reciprocal,low,82.4,98.5,0.0e+00,1080,fly gene's best bee hit is BIMP_v4.3_001975,,Hsp90
+BIMP_v4.3_004137,Hsp90,heat shock protein 90,protein_coding,,,Hsp83,FBgn0001233,Heat shock protein 83,,best_hit_not_reciprocal,low,82.4,98.5,0.0e+00,1080,fly gene's best bee hit is BIMP_v4.3_001975,Hsp90|HSP90|Hsp83|heat shock protein 90|heat shock protein 83,Hsp90
 BIMP_v4.3_004138,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_004139,inc,BTB/POZ domain-containing protein inc,protein_coding,,,inc,FBgn0025394,Insomniac,,rbh,high,68.8,93.5,6.1e-89,260,,,inc|ins|Insomniac|FBgn0025394
 BIMP_v4.3_004140,,coiled-coil domain-containing protein 25,protein_coding,,,CG4593,FBgn0029929,Coiled-coil domain-containing protein 25,,rbh,high,60.0,100.0,1.3e-71,216,,,CG4593|Coiled-coil domain-containing protein 25|FBgn0029929
@@ -4588,7 +4588,7 @@ BIMP_v4.3_004586,,putative G-protein coupled receptor B0563.6,protein_coding,,,a
 BIMP_v4.3_004587,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_004588,,lymphokine-activated killer T-cell-originated protein kinase,protein_coding,,,CG8173,FBgn0030864,Serine/threonine-protein,,rbh,moderate,37.3,97.4,6.1e-72,228,,,CG8173|Serine/threonine-protein|FBgn0030864
 BIMP_v4.3_004589,,uncharacterized protein,protein_coding,,,CG3104,FBgn0031473,Ankyrin repeat domain-containing protein 29,,rbh,high,83.9,98.3,4.7e-38,137,,,CG3104|Ankyrin repeat domain-containing protein 29|FBgn0031473
-BIMP_v4.3_004590,,syntaxin-1A,protein_coding,,,Syx1A,FBgn0013343,Syntaxin-1A,,best_hit_not_reciprocal,low,30.9,94.6,1.7e-35,129,fly gene's best bee hit is BIMP_v4.3_003375,,
+BIMP_v4.3_004590,,syntaxin-1A,protein_coding,syntaxin 1A-like,Short syntaxin-1A annotation (129 aa); the panel's syntaxin 1A is BIMP_v4.3_003375,Syx1A,FBgn0013343,Syntaxin-1A,,best_hit_not_reciprocal,low,30.9,94.6,1.7e-35,129,fly gene's best bee hit is BIMP_v4.3_003375,syntaxin-1A-like,syntaxin-1A
 BIMP_v4.3_004591,RpS21,ribosomal protein S21,protein_coding,,,RpS21,FBgn0015521,Small ribosomal subunit protein eS21,,rbh,high,80.7,100.0,1.0e-46,143,,,RpS21|oho23B|Small ribosomal subunit protein eS21|FBgn0015521
 BIMP_v4.3_004592,gry,trafficking protein particle complex subunit 11 gry,protein_coding,,,gry,FBgn0286567,Gryzun,,rbh,high,42.4,55.4,3.1e-145,469,,,gry|gryz|TRAPPC11|Gryzun|FBgn0286567
 BIMP_v4.3_004593,,pescadillo homolog,protein_coding,,,,FBgn0032138,,,rbh,high,63.3,74.4,3.7e-199,571,,,FBgn0032138
@@ -5431,7 +5431,7 @@ BIMP_v4.3_005429,Cse1,chromosome segregation 1,protein_coding,,,Cse1,FBgn0022213
 BIMP_v4.3_005430,Acn,apoptotic chromatin condensation inducer acinus,protein_coding,,,Acn,FBgn0263198,Acinus,,rbh,moderate,34.9,40.9,1.3e-48,184,,,Acn|Ba|dAcn|hkl|Acinus|FBgn0263198
 BIMP_v4.3_005431,DIP2,disco-interacting protein 2,protein_coding,,,DIP2,FBgn0024806,Disco-interacting protein 2,,rbh,high,64.4,98.5,0.0e+00,2065,,,DIP2|Disco-interacting protein 2|FBgn0024806
 BIMP_v4.3_005432,TM9SF2,transmembrane 9 superfamily protein member 2,protein_coding,,,TM9SF2,FBgn0032880,Transmembrane 9 superfamily member,,rbh,high,74.8,97.3,0.0e+00,995,,,TM9SF2|38E.10|Transmembrane 9 superfamily member|FBgn0032880
-BIMP_v4.3_005433,Kr-h1,kruppel homolog 1,protein_coding,,,,,,,none,,,,,,,Kr-h1|Krh1|krueppel homolog 1,Kr-h1
+BIMP_v4.3_005433,Kr-h1,kruppel homolog 1,protein_coding,,,,,,,none,,,,,,,Kr-h1|Krh1|krueppel homolog 1|kruppel homolog 1|Krüppel homolog 1,Kr-h1
 BIMP_v4.3_005434,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
 BIMP_v4.3_005435,,uncharacterized protein,protein_coding,,,Mco1,FBgn0032116,Multicopper oxidase 1,Mco4;Mco3,rbh_one_to_many,high,48.9,84.7,1.6e-235,681,,,Mco1|Mco4|Mco3|Multicopper oxidase 1|FBgn0032116|FBgn0052557|FBgn0039387|Multicopper oxidase 4|dMCO3|MIP26036|Multicopper oxidase 3
 BIMP_v4.3_005436,,uncharacterized protein,protein_coding,,,EMSY,FBgn0031377,BRCA2-interacting transcriptional repressor EMSY,,rbh,domain only,54.3,19.3,1.8e-32,134,,,EMSY|BRCA2-interacting transcriptional repressor EMSY|FBgn0031377
@@ -5498,7 +5498,7 @@ BIMP_v4.3_005496,ds,dachsous cadherin-related 1,protein_coding,,,ds,FBgn0284247,
 BIMP_v4.3_005497,,2-acylglycerol O-acyltransferase 2-A-like,protein_coding,,,bishu-2,FBgn0033216,Acyltransferase,,best_hit_not_reciprocal,low,34.6,97.7,3.1e-60,197,fly gene's best bee hit is BIMP_v4.3_005569,,
 BIMP_v4.3_005498,Dora,zinc finger SWIM domain-containing dorado,protein_coding,,,Dora,FBgn0085430,Zinc finger SWIM domain-containing protein 8 homolog,,rbh,high,48.0,99.9,0.0e+00,1390,,,Dora|Zinc finger SWIM domain-containing protein 8 homolog|FBgn0085430
 BIMP_v4.3_005499,,uncharacterized lncRNA,lncRNA,,,,,,,none,,,,,,,,
-BIMP_v4.3_005500,Vgn,vitellogenin,protein_coding,Vg,,,,,,none,,,,,,,Vg|Vgn|vitellogenin,Vgn|vitellogenin
+BIMP_v4.3_005500,Vgn,vitellogenin,protein_coding,Vgn,"Vitellogenin, 1:1 ortholog of Apis mellifera Vgn; not on the panel",,,,,none,,,,,,,Vgn|Vg|vitellogenin,Vgn|vitellogenin
 BIMP_v4.3_005501,ValRS-m,"Valyl-tRNA synthetase, mitochondrial",protein_coding,,,ValRS-m,FBgn0035942,valine--tRNA ligase,,rbh,high,42.0,85.2,1.4e-229,675,near tie with ValRS,,ValRS-m|valine--tRNA ligase|FBgn0035942
 BIMP_v4.3_005502,,alanine--glyoxylate aminotransferase 2-like,protein_coding,,,,FBgn0036381,,,rbh,high,65.6,90.3,6.9e-209,587,,,FBgn0036381
 BIMP_v4.3_005503,,uncharacterized protein,protein_coding,,,Ctr9L,FBgn0034829,Uncharacterized protein,,best_hit_not_reciprocal,low,30.1,34.4,7.5e-80,285,fly gene's best bee hit is BIMP_v4.3_001373,,
@@ -6833,7 +6833,7 @@ BIMP_v4.3_006831,pll,serine/threonine-protein kinase pelle,protein_coding,,,pll,
 BIMP_v4.3_006832,,venom acid phosphatase Acph-1,protein_coding,,,CG9449,FBgn0036875,acid phosphatase,,best_hit_not_reciprocal,low,33.1,81.9,1.4e-65,214,fly gene's best bee hit is BIMP_v4.3_006476; near tie with Acph-1,,
 BIMP_v4.3_006833,,nuclear receptor subfamily 2 group E member 1,protein_coding,,,Hr51,FBgn0034012,Hormone receptor 51,,best_hit_not_reciprocal,low,34.5,95.9,2.5e-63,213,fly gene's best bee hit is BIMP_v4.3_002359,,
 BIMP_v4.3_006834,tap,basic helix-loop-helix neural transcription factor TAP,protein_coding,,,tap,FBgn0015550,Basic helix-loop-helix neural transcription factor TAP,,rbh,moderate,72.0,32.5,4.3e-27,107,,,tap|bps|Basic helix-loop-helix neural transcription factor TAP|FBgn0015550
-BIMP_v4.3_006835,Ef-1a-f1,translation elongation factor eEF-1 alpha chain,protein_coding,,,eEF1alpha2,FBgn0000557,Elongation factor 1-alpha 2,,best_hit_not_reciprocal,low,90.9,100.0,3.0e-315,853,fly gene's best bee hit is BIMP_v4.3_010706; near tie with eEF1alpha1,,Ef-1a-f1
+BIMP_v4.3_006835,Ef-1a-f1,translation elongation factor eEF-1 alpha chain,protein_coding,eEF-1α,,eEF1alpha2,FBgn0000557,Elongation factor 1-alpha 2,,best_hit_not_reciprocal,low,90.9,100.0,3.0e-315,853,fly gene's best bee hit is BIMP_v4.3_010706; near tie with eEF1alpha1,eEF-1α|eEF1alpha|elongation factor 1-alpha,Ef-1a-f1|translation elongation factor eEF-1 alpha chain
 BIMP_v4.3_006836,cwo,transcription factor cwo,protein_coding,,,cwo,FBgn0259938,Transcription factor cwo,,rbh,high,40.3,55.9,6.1e-36,139,,,cwo|Transcription factor cwo|FBgn0259938
 BIMP_v4.3_006837,,uncharacterized lncRNA,lncRNA,,,,,,,none,,,,,,,,
 BIMP_v4.3_006838,scaf6,SR-related CTD associated factor 6,protein_coding,,,scaf6,FBgn0261872,SR-related CTD associated factor 6,,rbh,moderate,32.7,98.2,1.4e-112,365,,,scaf6|BP1040|BP1047|SR-related CTD associated factor 6|FBgn0261872
@@ -9151,7 +9151,7 @@ BIMP_v4.3_009149,Pi4KIIIalpha,phosphatidylinositol 4-kinase III alpha,protein_co
 BIMP_v4.3_009150,mus304,mutagen-sensitive 304,protein_coding,,,,,,,none,,,,,,,,mus304
 BIMP_v4.3_009151,Sod1,superoxide dismutase 1,protein_coding,,,Sod1,FBgn0003462,Superoxide dismutase [Cu-Zn],Sod3,rbh_one_to_many,high,66.0,99.3,3.7e-70,208,,,Sod1|Sod3|Sod|Superoxide dismutase [Cu-Zn]|FBgn0003462|FBgn0033631|Extracellular superoxide dismutase [Cu-Zn]
 BIMP_v4.3_009152,,NADH dehydrogenase [ubiquinone] 1 alpha subcomplex subunit 7,protein_coding,,,ND-B14.5A,FBgn0025839,NADH dehydrogenase [ubiquinone] 1 alpha subcomplex subunit 7,ND-B14.5AL,rbh_one_to_many,moderate,39.8,87.1,7.4e-18,72,,,ND-B14.5A|ND-B14.5AL|152A3.7|dNDUFA7|dNDUFA7A|N4AM|NDUFA7|RNAA|NADH dehydrogenase [ubiquinone] 1 alpha subcomplex subunit 7|FBgn0025839|FBgn0037172|dNDUFA7B
-BIMP_v4.3_009153,apolpp,retinoid- and fatty-acid binding glycoprotein apolipophorin,protein_coding,,,apolpp,FBgn0087002,Apolipophorins,,rbh,moderate,25.7,97.1,2.6e-264,885,,,apolpp|Rfabg|RfaBp|Apolipophorins|FBgn0087002
+BIMP_v4.3_009153,apolpp,retinoid- and fatty-acid binding glycoprotein apolipophorin,protein_coding,,,apolpp,FBgn0087002,Apolipophorins,,rbh,moderate,25.7,97.1,2.6e-264,885,,apolpp|apolipophorin|apolipophorins,apolpp|Rfabg|RfaBp|Apolipophorins|FBgn0087002
 BIMP_v4.3_009154,,BTB/POZ domain-containing protein 7,protein_coding,,,CG16952,FBgn0030701,BTB domain-containing protein,,rbh,high,57.5,92.1,0.0e+00,986,,,CG16952|BTB domain-containing protein|FBgn0030701
 BIMP_v4.3_009155,,uncharacterized protein,protein_coding,,,mahe,FBgn0029979,RNA helicase,,rbh,high,66.7,65.0,2.1e-211,619,near tie with Rm62,,mahe|dDDX5|dmDDX1|dmDDX17|dmMahe|RNA helicase|FBgn0029979
 BIMP_v4.3_009156,,GTP-binding protein 2,protein_coding,,,Gtpbp2,FBgn0037391,Tr-type G domain-containing protein,,rbh,high,50.6,85.9,9.2e-185,537,,,Gtpbp2|CG|Tr-type G domain-containing protein|FBgn0037391
@@ -9609,7 +9609,7 @@ BIMP_v4.3_009607,Spt5,Transcription elongation factor subunit Spt5,protein_codin
 BIMP_v4.3_009608,Oga,O-GlcNAcase,protein_coding,,,Oga,FBgn0038870,protein O-GlcNAcase,,rbh,high,49.1,96.4,6.0e-302,861,,,Oga|GlcNAcase|MGEA5|protein O-GlcNAcase|FBgn0038870
 BIMP_v4.3_009609,,uncharacterized lncRNA,lncRNA,,,,,,,none,,,,,,,,
 BIMP_v4.3_009610,,uncharacterized protein,protein_coding,,,,,,,none,,,,,,,,
-BIMP_v4.3_009611,,octopamine receptor beta-1R,protein_coding,,,Octbeta1R,FBgn0038980,Octopamine receptor beta-1R,,rbh,high,65.7,78.9,6.6e-156,447,,,Octbeta1R|oa2|Oct-beta-1|Octopamine receptor beta-1R|FBgn0038980
+BIMP_v4.3_009611,,octopamine receptor beta-1R,protein_coding,oct-β1R,,Octbeta1R,FBgn0038980,Octopamine receptor beta-1R,,rbh,high,65.7,78.9,6.6e-156,447,,oct-β1R|Octbeta1R|octopamine receptor beta-1R,Octbeta1R|oa2|Oct-beta-1|Octopamine receptor beta-1R|FBgn0038980
 BIMP_v4.3_009612,,octopamine receptor beta-1R,protein_coding,,,Octbeta1R,FBgn0038980,Octopamine receptor beta-1R,,best_hit_not_reciprocal,low,57.4,82.3,1.5e-125,372,fly gene's best bee hit is BIMP_v4.3_009611; near tie with Octbeta2R,,
 BIMP_v4.3_009613,,chymotrypsin-1,protein_coding,,,SP99,FBgn0030773,Chymotrypsin,CG17477;Ser6;CG32523;CG4653;CG3916;Send1,rbh_one_to_many,high,40.1,91.4,1.1e-47,158,,,SP99|CG17477|Ser6|CG32523|CG4653|CG3916|Send1|Chymotrypsin|FBgn0030773|FBgn0038479|FBgn0011834|FBgn0052523|FBgn0030776|FBgn0038003|FBgn0031406|SP174|SPH174|SP47|SP50|SPH179|SP154|SP163
 BIMP_v4.3_009614,stac,C2 and C2B_Munc13-like domain-containing protein staccato,protein_coding,,,stac,FBgn0266719,Protein unc-13 homolog 4B,,rbh,high,43.0,99.7,0.0e+00,966,,,stac|Unc-13-4B|Protein unc-13 homolog 4B|FBgn0266719

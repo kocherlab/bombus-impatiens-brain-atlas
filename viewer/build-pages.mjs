@@ -20,7 +20,7 @@ const read = (f) => readFileSync(join(SRC, f), "utf8");
 // branch (window.__BIMP_SRC__) that loads the tiered base + lazy genes, so the same
 // renderer that powers the inline artifact serves the full atlas here.
 const MODULES = ["palette.js", "mat4.js", "shaders.js", "camera.js",
-  "decode.js", "state.js", "renderer.js", "histology.js", "ui.js", "tour.js", "boot.js"];
+  "decode.js", "state.js", "renderer.js", "histology.js", "genesearch.js", "ui.js", "tour.js", "boot.js"];
 // histology.js (the DAPI layer) is Pages-only: build.mjs leaves it out, so the artifact has no BIMP.histology.
 
 // Favicon: Ian Traniello's drawing of the bee brain, traced with heavier lines so it holds at

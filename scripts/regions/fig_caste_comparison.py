@@ -895,6 +895,8 @@ for (_anchor_y, _region, _rcol), _ly in zip(_ins_anchors, _ins_ys, strict=False)
 # check the rendered PNG for collisions.
 _end_anchors.sort(key=lambda t: t[0])
 _y_lo, _y_hi = 0.92, float(_hill["hill_hi"].max()) * 1.12
+# Lowest end label's centre above the axis, in decades of the log y-axis.
+_FLOOR_CLEARANCE = 0.026
 
 
 def _spread_y(centres, gap=0.030):
@@ -918,7 +920,12 @@ def _spread_y(centres, gap=0.030):
         if not moved:
             break
     lo, hi = float(_np.log10(_y_lo)), float(_np.log10(_y_hi))
-    return [10 ** min(max(y, lo + 0.004), hi - 0.004) for y in out]
+    # The lowest label must clear the x-axis line (its centre sits one label
+    # half-height above it), otherwise the label is drawn over the spine.  Lift
+    # the whole stack by the shortfall, keeping the gaps, rather than clamping
+    # one label against the floor, which would re-collide it with its neighbour.
+    lift = max(0.0, lo + _FLOOR_CLEARANCE - out[0])
+    return [10 ** min(y + lift, hi - 0.004) for y in out]
 
 
 _label_x = 3.10
@@ -993,7 +1000,12 @@ axD.legend(
 # in the figure caption, so none is repeated here.
 
 fig.savefig(OUT, dpi=200, bbox_inches="tight", facecolor="white")
-fig.savefig(OUT.with_suffix(".pdf"), bbox_inches="tight", facecolor="white")
+fig.savefig(
+    OUT.with_suffix(".pdf"),
+    bbox_inches="tight",
+    facecolor="white",
+    metadata={"CreationDate": None},
+)
 print(f"saved {OUT} ({OUT.stat().st_size / 1024:.1f} KB)")
 print(f"  reference category: {ref_ct}")
 print(

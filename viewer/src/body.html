@@ -106,6 +106,7 @@
         <button class="info-dot" data-info="genes" aria-label="About measured and inferred genes">ⓘ</button>
       </div>
       <div id="gene-key"><span><i class="gg gg-m"></i>measured</span><span><i class="gg gg-i"></i>inferred</span><span><i class="gg gg-f"></i>low spatial signal</span></div>
+      <div class="gene-co-hint">+ combines measured genes: cells with all of them are brightest.</div>
       <input id="gene-search" type="text" placeholder="Search gene or BIMP id" spellcheck="false" autocomplete="off">
       <div id="gene-hint">Gene expression arrives with the full atlas.</div>
       <div id="gene-list"></div>
@@ -151,7 +152,7 @@
       <!-- The caste comparison the colour ramp physically cannot make. See updateCastePrev()
            in ui.js for why: the difference is in how many cells express, not how brightly. -->
       <div id="cb-caste">
-        <div class="cbc-hd">Cells expressing<button class="info-dot" data-info="prevalence" aria-label="About these percentages">ⓘ</button></div>
+        <div class="cbc-hd"><span id="cbc-label">Cells expressing</span><button class="info-dot" data-info="prevalence" aria-label="About these percentages">ⓘ</button></div>
         <div class="cbc-row"><span class="k">queen</span><span class="b"><i id="cbc-q-bar"></i></span><span class="v" id="cbc-q">—</span></div>
         <div class="cbc-row"><span class="k">worker</span><span class="b"><i id="cbc-w-bar"></i></span><span class="v" id="cbc-w">—</span></div>
         <div class="cbc-note" id="cbc-note"></div>
@@ -432,10 +433,9 @@
     <section class="sec" id="s-data">
       <h2 class="sec-h" data-n="05">Data and code</h2>
       <dl class="data">
-        <div><dt>Code</dt><dd>Analysis pipeline, figures and this viewer, on <a href="https://github.com/kocherlab/bombus-impatiens-brain-atlas" target="_blank" rel="noopener">GitHub</a></dd></div>
+        <div><dt>Paper</dt><dd>Wolf*, Traniello*, … Kocher. <i class="p">In preparation</i> <span class="sc">*Co-first authors, equal contribution</span></dd></div>
         <div><dt>Data</dt><dd>Raw and processed sequencing data, GEO. <i class="p">Accession pending</i></dd></div>
-        <div><dt>Atlas</dt><dd>The lab's <i>B.&nbsp;impatiens</i> brain atlas is in BrainGlobe: <a href="https://brainglobe.info/blog/bee-atlas-added.html" target="_blank" rel="noopener">read the post</a></dd></div>
-        <div><dt>Paper</dt><dd>Traniello*, Wolf*, … Kocher. <i class="p">In preparation</i> <span class="sc">*Co-first authors, equal contribution</span></dd></div>
+        <div><dt>Code</dt><dd>Analysis pipeline, figures and this viewer, on <a href="https://github.com/kocherlab/bombus-impatiens-brain-atlas" target="_blank" rel="noopener">GitHub</a></dd></div>
       </dl>
     </section>
 

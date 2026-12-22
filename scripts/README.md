@@ -56,6 +56,7 @@ Scripts no registered item uses are not part of this release.
 - `paste3_registration_accuracy.py`: accuracy of the PASTE3 3D reconstruction.
 - `fig_atlas_overview.py`: **`fig:atlas_overview`**, the whole-brain atlas.
 - `atlas_overview_callout_box.py`: finds the queen KC-IC callout cube hard-coded in `fig:atlas_overview`.
+- `brain_scaling.py` (`run_brain_scaling.sh`): per-section cells, tissue area (filled outline on a 50 um grid), cells per mm^2 and median cell footprint, queen vs worker; writes `results/reframe/brain_scaling`.
 - `si_atlas_quality.py`: SI, does Xenium recover the snRNA reference structure.
 - `si_leiden_stability.py`: SI, Leiden resolution stability under resampling (`ref|seed|aggregate|figure`).
 - `si_mosaicfield.py`: SI, MOSAICField alignment.
@@ -183,11 +184,11 @@ across lists; its tables feed `snrna_controls.py`).
 
 - `fig_neuropeptide_spatial.py`: **`fig:neuropeptide_spatial`** and `figS_ap_gradient` (shared helpers for the Tk scripts). Composer over `neuropeptide_spatial_data.py` and `neuropeptide_spatial_panels.py`.
 - `si_neuropeptide_landscape.py`: SI, neuropeptide caste-bias landscape.
-- `si_tk_multimodal.py`: SI, Tk in microCT, Xenium and MALDI.
 - `tk_3d_spillover.py`: Tk optic-lobe spillover in 3D; `si_tk_3d_spillover.py` draws it with `tk_3d_render.py`.
 - `tk_shift_battery.py`: the Tk compartment-shift battery on the nine-region flags.
 - `tk_detection_sensitivity.py`: panel-wide specificity and detection controls for the Tk shift.
 - `tk_optic_carryover.py`: is the queen optic-lobe Tk signal Kenyon-cell carryover.
+- `maldi_bin_pixel_noise.py`: relative standard error of a MALDI bin mean against its pixel count; derives and checks `bimp_st.maldi.MIN_BIN_PIXELS` (the minimum-pixel rule of the MALDI maps).
 - `maldi_imzml_header_summary.py`: what the exported MALDI imzML files record (scan-polarity tags, m/z span, pixel size); source of the m/z span in the Methods.
 
 ## kenyon/: `fig:kc_subtypes` and Kenyon-cell projections

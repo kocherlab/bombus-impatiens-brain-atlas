@@ -11,3 +11,4 @@ allow	manuscript	scripts/deposit/export_numbered_si.py	--manuscript\b	the name o
 allow	fold	*	exactly 1\.5 ?x	the vote rule's lead ratio (a fine label needs a 1.5x lead), tested at its boundary; a parameter, not a result
 allow	r-squared	scripts/caste_de/cytoplasmic_axis_control.py	R\^2 (of|on)\b	names the design diagnostic the script writes (R^2 of a covariate on trial + caste); no value is quoted
 allow	manuscript	tests/test_checker_guards.py	manuscript pointer|manuscript checkout	tests of the paper tooling's checks against a checkout of the manuscript repository
+allow	pct-decimal	viewer/tools/gene_orthologs.py	(identity|identical|% id\b)	sequence identity behind a gene name, not a result of the study

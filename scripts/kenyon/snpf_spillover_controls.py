@@ -92,7 +92,7 @@ N_CORE_CONTROLS = 5
 NAMED_CONTROLS = ["bimp_v4.3_009612", "bimp_v4.3_003250", "bimp_v4.3_003007"]
 BINS = [0, 10, 20, 30, 60, 120, np.inf]
 CASTES = ("queen", "worker")
-# oct-beta1R, the strongest Small-type marker the control rule picks
+# oct-beta1R, the most widely detected Small-type marker the control rule picks
 OCTB1 = "bimp_v4.3_009611"
 SUBCLUSTERS = ["0", "1", "2"]  # tangram_ct_pred columns: subclusters 1, 2, 3
 ZONE = 120

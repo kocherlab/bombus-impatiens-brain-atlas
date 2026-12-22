@@ -3,8 +3,8 @@
 # Step 1: DAPI overview layer -> viewer/pages/data/histo/
 #   manifest.json, registration.json, {queen,worker}/NN.webp + NN-s.webp, preview/
 # export_histology.py reads each brain's PASTE3-aligned DAPI stack page by page and
-# registers it to the viewer frame; the worker's pages go through histo_refit.py's
-# per-section fit (its stack predates its April re-alignment). ~16 min on 4 cpu.
+# registers it to the viewer frame; every page goes through histo_refit.py's
+# per-section fit (both stacks predate their atlas alignment). ~25 min on 4 cpu.
 #SBATCH --job-name=histo_dapi
 #SBATCH --time=00:55:00
 #SBATCH --cpus-per-task=4

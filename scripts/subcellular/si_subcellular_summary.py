@@ -172,7 +172,7 @@ models = [
     "+ depth + cell area",
     "+ depth + cell area + nucleus area",
 ]
-labs = ["none", "+ transcripts/cell", "+ cell area", "+ nucleus area"]
+labs = ["none", "+ observations/cell", "+ cell area", "+ nucleus area"]
 axD = fig.add_axes([0.82, TOP[0], 0.16, TOP[1]])
 for i, (brain, col) in enumerate((("queen", QUEEN_COLOR), ("worker", WORKER_COLOR))):
     q = glm[glm.brain == brain].set_index("model").reindex(models)

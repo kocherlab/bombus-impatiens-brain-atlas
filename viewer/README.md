@@ -70,6 +70,7 @@ src/
   decode.js       # base64 → gzip → typed-array views
   state.js        # single view-state store + derived counts
   renderer.js     # GL program, buffers, draw, pick FBO
+  genesearch.js   # gene-search folding and ranking (node-testable)
   ui.js           # panels: color-by, legend, gene picker, inspector
   boot.js         # decode → upload → build UI → input → RAF loop + selfTest()
   data.js         # GENERATED payload (positions + categories + genes + manifest)

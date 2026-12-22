@@ -59,7 +59,8 @@ def save(fig, name):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "pdf"):
         out = FIG_DIR / f"{name}.{ext}"
-        fig.savefig(out)
+        # no CreationDate in PDFs, so a re-render is byte-identical
+        fig.savefig(out, metadata={"CreationDate": None} if ext == "pdf" else None)
         print(f"    Saved {out}", flush=True)
     plt.close(fig)
 
@@ -168,19 +169,18 @@ def plot_panel_b(ax):
             fontsize=8,
             color="#555555",
         )
-        # Ratio sits just under the bar top, inside the axes: above the taller
-        # bar it collided with the legend.
-        # centred on the observed bar (i - w/2), not on the group centre --
-        # at the group centre it straddles the bar edge and gets half-clipped
+        # One ratio label per pair, centred on the group and above the taller
+        # bar's value label, so it never straddles a bar edge.
+        pair_top = max(row["join_count_weighted"], row["null_weighted"])
         ax.text(
-            i - w / 2,
-            row["join_count_weighted"] * 0.5,
+            i,
+            pair_top + 0.06,
             f"{row['ratio']:.1f}×",
             ha="center",
-            va="center",
+            va="bottom",
             fontsize=10,
             fontweight="bold",
-            color="white",
+            color="#222222",
         )
     ax.set_xticks(x)
     ax.set_xticklabels([nice.get(v, v) for v in s["label_set"]])

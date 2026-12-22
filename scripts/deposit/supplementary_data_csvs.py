@@ -824,8 +824,8 @@ def readme(out: dict[str, pd.DataFrame], rd: pd.DataFrame) -> str:
                 "A program x cell type is a replicated call when the "
                 "effect has one sign in all three trials, |mean| >= 0.5 SD, the weakest trial "
                 f">= 0.25 SD and mean usage >= 2%: {int(out['cnmf_program_caste'].replicated.sum())} "
-                "calls (stars in panel D of `fig:caste_de`). One row per program and "
-                "cell type.",
+                "calls (8 shaded gray in panel D of `fig:caste_de`; cortex glia x "
+                "program 26 is not shown). One row per program and cell type.",
             ],
             [
                 "`cell_type`, `program`: cell type and cNMF program (numbered as in panel D "
@@ -840,7 +840,8 @@ def readme(out: dict[str, pd.DataFrame], rd: pd.DataFrame) -> str:
                 "largest share of the program's total usage, and that share.",
                 "`program_label`, `program_label_go_id`, `program_label_go_fdr`: row label in "
                 "panel D of `fig:caste_de`, the top GO biological-process term by GSEA at "
-                "FDR < 0.05; a descriptive label (marked with a dagger) where no term passes. "
+                "FDR < 0.05; a descriptive label (marked with a dagger "
+                "in this file and a double dagger in the figure) where no term passes. "
                 "Blank for programs not in that panel.",
             ],
         ),
@@ -1190,8 +1191,8 @@ def readme(out: dict[str, pd.DataFrame], rd: pd.DataFrame) -> str:
                 "`no term at FDR<0.25`.",
             ],
             [
-                "`program`; `in_figure`: shown in panel D of `fig:caste_de` (program 26 is "
-                "also flagged); `replicated_caste_effect`: cell types where the program "
+                "`program`; `in_figure`: shown in panel D of `fig:caste_de` (program 26, not shown "
+                "in the panel, has no rows in this file); `replicated_caste_effect`: cell types where the program "
                 "meets the replicated caste call (see `cnmf_program_caste.csv`).",
                 "`namespace`, `go_id`, `term`, `NES`, `nominal_p`.",
                 "`FDR_all_GO_library`: FDR across all GO terms; `FDR_BP_only_library`: "

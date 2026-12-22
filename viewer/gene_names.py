@@ -23,6 +23,7 @@ import csv
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -152,35 +153,136 @@ def patch(data_dir: Path) -> None:
         )
 
 
+# --- search: mirrors viewer/src/genesearch.js (tests/test_gene_search.py runs both)
+_GREEK_ABC = "αβγδεζηθικλμνξοπρσςτυφχψω"
+_LATIN = dict(zip(_GREEK_ABC, "abgdezetiklmnxoprsstufcpo", strict=True))
+_WORDS = dict(
+    zip(
+        _GREEK_ABC,
+        "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi "
+        "omicron pi rho sigma sigma tau upsilon phi chi psi omega".split(),
+        strict=True,
+    )
+)
+_GREEK = re.compile("[α-ω]")
+
+
+def _base(s) -> str:
+    t = unicodedata.normalize("NFD", str(s or "").lower())
+    return "".join(c for c in t if not unicodedata.combining(c))
+
+
+def _compact(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", s)
+
+
+def _spaced(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def fold(s) -> list[str]:
+    """The two foldings of a string: Greek as Latin initials, Greek spelled out."""
+    t = _base(s)
+    return [
+        _GREEK.sub(lambda m: _LATIN[m.group()], t),
+        _GREEK.sub(lambda m: _WORDS[m.group()], t),
+    ]
+
+
+def query(raw: str) -> dict:
+    a, b = fold(raw)
+    return {"c": [_compact(a), _compact(b)], "s": [_spaced(a), _spaced(b)]}
+
+
+def names_of(g: dict) -> list[str]:
+    """What a gene is searched by, label first (as the viewer builds it)."""
+    gid = g["id"]
+    return [
+        g.get("symbol") or gid.replace("bimp_v4.3_", "bimp·"),
+        *g.get("aliases", []),
+        *str(g.get("fly") or "").split("/"),
+        gid,
+        re.sub(r"^bimp_v[\d.]+_", "", gid, flags=re.I),
+    ]
+
+
+def hay_of(g: dict) -> str:
+    """All the text a gene is searched in (names plus the description)."""
+    nm = names_of(g)
+    return " ".join(
+        [nm[0], g.get("desc") or "", " ".join(g.get("aliases", [])), g.get("fly") or ""]
+        + [g["id"], nm[-1]]
+    )
+
+
+def prepare(g: dict) -> dict:
+    return {
+        "nm": [[_compact(f) for f in fold(n)] for n in names_of(g)],
+        "hs": [_spaced(f) for f in fold(hay_of(g))],
+    }
+
+
+def matches(p: dict, q: dict) -> bool:
+    if not q["c"][0]:
+        return True
+    for f in (0, 1):
+        if q["s"][f] and q["s"][f] in p["hs"][f]:
+            return True
+        if q["c"][f] and any(q["c"][f] in n[f] for n in p["nm"]):
+            return True
+    return False
+
+
+def rank(p: dict, q: dict) -> int:
+    """0 own label, 1 exact alias/fly/id, 2 name prefix, 3 word start, 4 substring."""
+    best = 4
+    for f in (0, 1):
+        c = q["c"][f]
+        if not c:
+            continue
+        if p["nm"][0][f] == c:
+            r = 0
+        elif any(n[f] == c for n in p["nm"]):
+            r = 1
+        elif any(n[f].startswith(c) for n in p["nm"]):
+            r = 2
+        elif (" " + q["s"][f]) in (" " + p["hs"][f]):
+            r = 3
+        else:
+            r = 4
+        best = min(best, r)
+    return best
+
+
+def search(
+    genes: list[dict], text: str, prepared: list[dict] | None = None
+) -> list[tuple[int, dict]]:
+    """Genes matching `text`, best first, as the viewer's gene box orders them.
+    `prepared` is [prepare(g) for g in genes], to reuse across queries."""
+    q = query(text)
+    out = []
+    for i, g in enumerate(genes):
+        p = prepared[i] if prepared else prepare(g)
+        if matches(p, q):
+            out.append((rank(p, q), len(names_of(g)[0]), i, g))
+    out.sort(key=lambda x: x[:3])
+    return [(r, g) for r, _, _, g in out]
+
+
 def check(names: list[str]) -> int:
-    """Print the gene(s) each name resolves to by exact symbol/alias/fly match; return
-    misses."""
+    """Print what the gene box finds for each name (best three, with rank); return
+    the number of names that find nothing."""
     genes = annotate([{"id": k, "kind": "inferred"} for k in load()])
     miss = 0
     for n in names:
-        t = n.lower()
-        hits = [
-            g
-            for g in genes
-            if t
-            in {
-                x.lower()
-                for x in [g.get("symbol") or ""]
-                + g.get("aliases", [])
-                + (g.get("fly") or "").split("/")
-            }
-        ]
+        hits = search(genes, n)
         miss += not hits
-        print(
-            f"{n:16s} "
-            + (
-                "; ".join(
-                    f"{g['id']} {g.get('symbol')} (fly {g.get('fly') or '-'})"
-                    for g in hits[:4]
-                )
-                or "NOT FOUND"
-            )
+        top = "; ".join(
+            f"[{r}] {g['id']} {g.get('symbol')} (fly {g.get('fly') or '-'})"
+            for r, g in hits[:3]
         )
+        more = f"; ... {len(hits)} hits" if len(hits) > 3 else ""
+        print(f"{n:16s} " + ((top + more) or "NOT FOUND"))
     return miss
 
 

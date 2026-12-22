@@ -84,7 +84,6 @@ PRINTED_WIDTH_FRAC = {
     "figS_label_sensitivity": 0.92,
     "fig_s_ltkc_kcnc_caste_control": 0.55,
     "figS_mosaicfield": 1.0,
-    "figS_multimodal_tk": 1.00,
     "figS_neuropeptide_landscape": 0.82,
     "no_generic": 0.82,  # BIMP_NP_OUT preview stem of figS_neuropeptide_landscape
     "figS_percell_vs_vote": 1.00,
@@ -112,6 +111,7 @@ PRINTED_WIDTH_FRAC = {
 # both halves are placed at \linewidth, so the uncut figure is scaled as one.
 PRINTED_WIDTH_FRAC["fig_s_xenium_qc"] = 1.00
 PRINTED_WIDTH_FRAC["figS_leiden_stability"] = 1.00  # full width
+PRINTED_WIDTH_FRAC["figS_maldi_anatomy_compare"] = 1.00  # full-width SI
 PRINTED_WIDTH_FRAC["fig_s_xenium_celltype_overlay"] = 1.00  # full-width SI figure
 # trimmed to clear the text block
 PRINTED_WIDTH_FRAC["fig_s_caste_de_glia_subtypes"] = 0.94

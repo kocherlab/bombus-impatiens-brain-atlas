@@ -352,7 +352,7 @@ def plot_loocv_vs_sparsity(loocv_df, output_dir=None, tangram=None, axes=None):
     )
     valid = np.isfinite(x2) & np.isfinite(y)
     rho2, _ = spearmanr(x2[valid], y[valid]) if valid.sum() > 2 else (np.nan, np.nan)
-    ax.set_xlabel("Mean expression (log$_{10}$ CPM)")
+    ax.set_xlabel("Mean expression (log$_{10}$(1+CP10k))")
     ax.set_ylabel("Cosine similarity (LOO-CV)")
     _annotate_rho(ax, rho2)
     if valid.sum() > 2 and np.ptp(x2[valid]) > 0:

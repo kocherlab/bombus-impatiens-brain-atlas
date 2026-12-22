@@ -32,7 +32,7 @@ import numpy as np
 import scanpy as sc
 from matplotlib.gridspec import GridSpecFromSubplotSpec
 from matplotlib.lines import Line2D
-from matplotlib.patches import ConnectionPatch, FancyBboxPatch
+from matplotlib.patches import ConnectionPatch, FancyArrowPatch, FancyBboxPatch
 from mpl_toolkits.mplot3d import (
     Axes3D,  # noqa: F401
     proj3d,
@@ -101,6 +101,10 @@ CLUSTER_COL = "leiden"
 # 10 um spacing into frame pixels (47.06 px per section), so x, y and z share
 # one scale and the brain is drawn as the flat slab it is. No exaggeration.
 Z_TRUE = 1.0 / PIXEL_SCALE
+# Panel B only: stretch z by this factor so the stack of sections reads as
+# layered. Panel C stays at Z_TRUE. B has no z ticks (the stretched axis is not
+# physical) and carries a "z stretched" note.
+Z_EXAG_B = 5.0
 
 # Panel F callout style used in the composite fig_atlas_overview.png. Standalone
 # variants (fig_F_option{1,2,3}.png) are always rendered for comparison; set this to the
@@ -194,7 +198,9 @@ def _label3d(ax, x, y, z, text, dx_pts, dy_pts, **kw):
     )
 
 
-def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
+def style_3d_ax(
+    ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0, raise_y_label=False
+):
     """Style a 3D axis: transparent panes, visible axes, correct Z um.
 
     ``label_lxmult`` scales how far left of the origin the Y/Z axis labels sit
@@ -210,6 +216,11 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
     zlim = ax.get_zlim()
     o = [xlim[0], ylim[0], zlim[0]]
     kw = dict(color="k", lw=0.8)
+    if raise_y_label:
+        # Honour explicit zorders (not depth sorting): axis lines and ticks sit
+        # behind the cells (collections are at zorder 1), the labels stay on top.
+        ax.computed_zorder = False
+        kw["zorder"] = 0.5
 
     # Axis lines
     ax.plot([o[0], xlim[1]], [o[1], o[1]], [o[2], o[2]], **kw)
@@ -223,6 +234,9 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
     from matplotlib.ticker import MaxNLocator
 
     tkw = dict(color="k", lw=0.6)
+    if raise_y_label:
+        tkw["zorder"] = 0.5
+    txt_z = dict(zorder=100) if raise_y_label else {}
     tick_len_y = (ylim[1] - ylim[0]) * 0.015
     tick_len_x = (xlim[1] - xlim[0]) * 0.015
 
@@ -248,7 +262,12 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
         return out
 
     # X ticks (mm)
-    for t, m in _mm_ticks(xlim[0], xlim[1], 3):
+    x_ticks = [
+        (m * coord_per_mm, m)
+        for m in (-1, 0, 1)
+        if xlim[0] <= m * coord_per_mm <= xlim[1]
+    ]
+    for t, m in x_ticks:
         ax.plot([t, t], [o[1], o[1] - tick_len_y], [o[2], o[2]], **tkw)
         ax.text(
             t,
@@ -261,7 +280,17 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
         )
 
     # Y ticks (mm) — use 2 ticks to avoid crowding
-    for t, m in _mm_ticks(ylim[0], ylim[1], 2):
+    # Round ticks at -1, 0 and 1 mm. In B the far end of the axis is hidden
+    # behind the brain, so it keeps -1 and 0 only, both in clear space. In C a
+    # -1 label would land on the Z axis label, so C keeps 0 and 1.
+    y_ticks = [
+        (m * coord_per_mm, m)
+        for m in ((-1, 0) if raise_y_label else (0, 1))
+        if ylim[0] <= m * coord_per_mm <= ylim[1]
+    ]
+    for t, m in y_ticks:
+        if not raise_y_label and t - ylim[0] < 0.1 * (ylim[1] - ylim[0]):
+            continue  # origin tick would sit under Z's lowest tick label
         ax.plot([o[0] - tick_len_x, o[0]], [t, t], [o[2], o[2]], **tkw)
         ax.text(
             o[0] - tick_len_x * 4,
@@ -271,6 +300,7 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
             fontsize=6,
             ha="right",
             va="center",
+            **txt_z,
         )
 
     # Z axis in physical mm. Each section is 10 µm apart; displayed z is
@@ -279,6 +309,8 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
     z_mm_hi = zlim[1] / (z_scale * 1000.0)
     for m in MaxNLocator(2).tick_values(z_mm_lo, z_mm_hi):
         t = m * z_scale * 1000.0
+        if raise_y_label:
+            continue  # stretched z is not physical: no mm ticks
         if not (zlim[0] + 0.10 * (zlim[1] - zlim[0]) < t <= zlim[1]):
             continue
         ax.plot([o[0] - tick_len_x, o[0]], [o[1], o[1]], [t, t], **tkw)
@@ -312,6 +344,7 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
         fontsize=7,
         ha="right",
         va="center",
+        **txt_z,
     )
     # Z (mm) label is NOT placed here -- see _place_z_label below. It must be
     # placed after _set_box_aspect_from_ranges (called later, in
@@ -324,7 +357,7 @@ def style_3d_ax(ax, elev=25, azim=-65, z_scale=Z_TRUE, label_lxmult=7.0):
     ax.set_position(ax.get_position().expanded(1.4, 1.4))
 
 
-def _place_z_label(ax, label_lxmult=7.0, side="left"):
+def _place_z_label(ax, label_lxmult=7.0, side="left", note=None):
     """Place the "Z (mm)" axis title, anchored a fixed pixel offset above the
     topmost Z tick (see _label3d for why a pixel offset, not a data offset).
 
@@ -357,7 +390,7 @@ def _place_z_label(ax, label_lxmult=7.0, side="left"):
             o[0] + tick_len_x * 1.5,
             o[1],
             zlim[1],
-            "Z (mm)",
+            ("Z (A\u2192P)\n" + note) if note else "Z (mm, A\u2192P)",
             4,
             15,
             fontsize=7,
@@ -370,7 +403,7 @@ def _place_z_label(ax, label_lxmult=7.0, side="left"):
             o[0] - tick_len_x * label_lxmult,
             o[1],
             zlim[1],
-            "Z (mm)",
+            "Z (mm, A\u2192P)",
             2,
             15,
             fontsize=7,
@@ -1179,11 +1212,42 @@ def compose_figure(
     _cbp = cbar.ax.get_position()
     _a_right = max(a.get_position().x1 for a in slice_axes)
     cbar.ax.set_position([_a_right + 0.004, _cbp.y0, _cbp.width * 0.9, _cbp.height])
+    # Direction cue: a short arrow just under the first section (z=0), left of the
+    # z=6 title, and the reading order under the grid. The series runs anterior to
+    # posterior; the first and last sections are near, not at, the brain's extremes.
+    _inv = fig.transFigure.inverted()
+    slice_axes[0].apply_aspect()
+    _a0 = slice_axes[0].get_position()
+    _bb_t6 = slice_axes[ncols_g].title.get_window_extent(fig.canvas.get_renderer())
+    _t6_x0 = _inv.transform((_bb_t6.x0, 0))[0]
+    _t6_top = _inv.transform((0, _bb_t6.y1))[1]
+    _bb_ax0 = slice_axes[0].get_window_extent()
+    _y_arr = 0.5 * (_inv.transform((0, _bb_ax0.y0))[1] + _t6_top)
+    fig.add_artist(
+        FancyArrowPatch(
+            (_t6_x0 - 0.0125, _y_arr),
+            (_t6_x0 - 0.002, _y_arr),
+            transform=fig.transFigure,
+            arrowstyle="-|>",
+            mutation_scale=5,
+            lw=0.6,
+            color="k",
+        )
+    )
+    fig.text(
+        _a0.x0,
+        slice_axes[-1].get_position().y0 - 0.001,
+        "Arrow: anterior \u2192 posterior. "
+        "z increases left to right, then top to bottom",
+        ha="left",
+        va="top",
+        fontsize=6,
+    )
 
     # ── B: 3D anatomical-region render (focal brain) ──
     ax_b = fig.add_subplot(gs[0, 1], projection="3d")
     b_coords = get_3d_coords(focal)
-    b_coords[:, 2] *= Z_TRUE
+    b_coords[:, 2] *= Z_TRUE * Z_EXAG_B
     b_regions = get_region_labels(focal)
     b_idx = subsample_idx(focal.n_obs)
     b_coords_s = b_coords[b_idx]
@@ -1246,7 +1310,12 @@ def compose_figure(
         )
     # Pull B's Y/Z labels IN (small left offset) so they hug B's own axis and
     # stay well clear of Panel A's "Transcripts per cell" colorbar to B's left.
-    style_3d_ax(ax_b, label_lxmult=1.2)
+    style_3d_ax(
+        ax_b,
+        label_lxmult=14.0,
+        z_scale=Z_TRUE * Z_EXAG_B,
+        raise_y_label=Z_EXAG_B > 1.0,
+    )
     _set_box_aspect_from_ranges(ax_b, b_coords_s)
     # NB "Z (mm)" for B is placed later, post fig.canvas.draw() -- see there.
     # Two columns: the eight regions in one column made a tall thin strip down
@@ -1493,7 +1562,7 @@ def compose_figure(
     # projection and drifts -- exactly like this block's own corner
     # projections below, which is why this is the first draw() in the
     # function that touches ax_b/ax_c's final 3D state.
-    _place_z_label(ax_b, side="right")
+    _place_z_label(ax_b, side="right", note=f"z stretched \u00d7{Z_EXAG_B:g}")
     # Panel C takes the right-side anchor too. With the left anchor its label
     # lands ~7 x-tick-units left of C's origin, in the empty gap between B's
     # data cloud and C's axis, where it reads as a stray label belonging to B.

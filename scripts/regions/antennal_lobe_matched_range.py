@@ -13,10 +13,14 @@ and whether a classifier trained on the queen's AL transfers to the worker.
 AP coordinate. ``obs['z_level']`` of the PASTE3-aligned atlas (identical in
 ``combined_clustered.h5ad`` and in ``results/nine_region/atlas/*_9region.h5ad``):
 the serial-section stack index x the 10 um nominal cut, one value per crop.
+The series runs from anterior (z=0) to posterior (last section), as set by the
+cutting plan (antennal-lobe tips first) and the antennal-lobe-before-central-complex
+order in both brains. The first and last sections are near, not at, the brain's
+anterior and posterior extremes.
 queen 0..290 (30 crops), worker 0..340 (35 crops). It is a section order, not a
-calibrated distance, its anterior/posterior direction is not established, and
-the two brains' stacks are not co-registered (different lengths). To compare
-the brains we use the fractional stack position u = (z/10 + 0.5) / n_crops.
+calibrated distance, and the two brains' stacks are not co-registered
+(different lengths). To compare the brains we use the fractional stack position
+u = (z/10 + 0.5) / n_crops.
 
 Traced vs absent. "Traced" is read from the annotations_v4 GeoJSON itself: a
 capture-region section is traced for the AL iff its file holds an AL polygon.
