@@ -67,7 +67,6 @@ DESCRIPTIONS = {
     "maldi_anatomy_compare": "MALDI single sections, queen and worker, matched slices",
     "snuc_kc_subclusters": "Subclusters of snRNA-seq Kenyon cells",
     "mosaicfield": "An alternative nonlinear section alignment (MOSAICField)",
-    "kc_projection_null": "Projecting Kenyon-cell subtypes onto the atlas, with a null",
     "beta_diversity": "Cell-type diversity between brain regions",
     # tables
     "mb_ol_labels": "Kenyon-cell labels in mushroom body and optic lobe",

@@ -214,7 +214,6 @@ across lists; its tables feed `snrna_controls.py`).
 - `snpf_middle_type_control.py`, `snpf_spillover_controls.py`: is the queen sNPF zone excess Middle-type cells or spillover.
 - `table_mb_ol_kc_labels.py`: SI figure and table of Kenyon labels in mushroom body and optic neuropils.
 - `si_kc_threshold.py`: what counts as a Kenyon cell (Supp. Methods numbers; no figure ships).
-- `si_kc_projection_null.py`: SI, restricted projection vs null.
 - `si_kc_restricted_confidence.py`: SI, confidence of the two restricted runs.
 
 ## subcellular/: `fig:subcellular` and `fig:focal_genes`

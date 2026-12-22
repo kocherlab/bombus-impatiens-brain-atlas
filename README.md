@@ -99,7 +99,6 @@ against or copy figures into it.
 | `maldi_anatomy_compare` | MALDI single sections, queen and worker, matched slices | `neuropeptides/si_maldi_compare.py` |
 | `snuc_kc_subclusters` | Subclusters of snRNA-seq Kenyon cells | `kenyon/snrna_kc_subclusters.py` |
 | `mosaicfield` | An alternative nonlinear section alignment (MOSAICField) | `atlas/si_mosaicfield.py` |
-| `kc_projection_null` | Projecting Kenyon-cell subtypes onto the atlas, with a null | `kenyon/si_kc_projection_null.py` |
 | `beta_diversity` | Cell-type diversity between brain regions | `regions/si_hill_diversity.py` |
 
 #### Supplementary tables and data
@@ -143,7 +142,6 @@ against or copy figures into it.
 - `maldi_anatomy_compare`: `pipelines/maldi`
 - `snuc_kc_subclusters`: `pipelines/combined_atlas`, `pipelines/snrna_reference`, `pipelines/analyses/atlas_analyses.smk`
 - `mosaicfield`: `pipelines/wholebrain`
-- `kc_projection_null`: `pipelines/combined_atlas`, `pipelines/analyses/region_relabel.smk`
 - `beta_diversity`: `pipelines/combined_atlas`, `pipelines/wholebrain`, `pipelines/analyses/region_relabel.smk`
 - `label_sources`: (hand-written)
 - `mb_ol_labels`: `pipelines/combined_atlas`, `pipelines/snrna_reference`
