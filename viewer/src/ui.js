@@ -1074,7 +1074,7 @@ BIMP.ui = (function () {
   }
   function closeInfo() { $("info-modal").classList.remove("show"); }
 
-  const FOCAL = new Set(["oct-β2R", "FTZ-F1β", "oct-β3R-like", "GlyRα1", "HSP90", "CaMKII", "ERR1", "sNPF", "Kr-h1"]);
+  const FOCAL = new Set(["oct-β2R", "FTZ-F1β", "oct-β3R-like", "GluClα", "HSP90", "CaMKII", "ERR1", "sNPF", "Kr-h1"]);
   const GENE_CAP = 60;   // render at most this many rows (2000+ genes → search-driven)
   // the search text of every gene, built once: the list is filtered on each keystroke and the
   // gene set runs to thousands, so the string building must not happen per keystroke

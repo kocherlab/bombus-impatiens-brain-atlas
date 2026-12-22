@@ -10,7 +10,7 @@ Everything runs through Slurm on CPU (`bash config/sbatch.sh`; partition and QOS
 
 | what | where |
 |---|---|
-| atlas object the viewer is exported from | `results/tangram/<TANGRAM_REL>` (read from `viewer/export_data.py`) |
+| atlas object the viewer is exported from | `results/tangram/<TANGRAM_REL>` (`bimp_st.paths.CANONICAL_TANGRAM`) |
 | per-crop h5ads, with `uns/image` = DAPI, boundary, 18S, αSMA/vimentin | `pipelines/wholebrain/{queen,worker}/data/output-XETG00151__*.h5ad` |
 | PASTE3-aligned DAPI stacks (~20 GB each) | `pipelines/wholebrain/{queen,worker}/figures/alignment_validation/aligned_images.tif` |
 

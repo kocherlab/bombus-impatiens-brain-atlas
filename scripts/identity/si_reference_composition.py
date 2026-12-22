@@ -266,7 +266,7 @@ def main():
     axB.text(
         1.0,
         1.02,
-        "n = 1 library per caste",
+        "n = 1 sample per caste",
         transform=axB.transAxes,
         ha="right",
         va="bottom",

@@ -15,7 +15,8 @@ Writes channel_spec.json: {channels: [{name, mz:[...], role}], ppm}
 The committed channel_spec.json, which the canonical ``ion_out`` was extracted
 with (``ion_out.md5``), is this script run on
 ``data/panel/_superseded/Bombus_MALDI_targets.tsv``; pass that table as the
-first argument to reproduce it. The default table has recomputed masses
+first argument to reproduce it (that folder is not part of the public
+repository). The default table has recomputed masses
 (``fix_target_masses.py``) and gives different alignment windows.
 """
 

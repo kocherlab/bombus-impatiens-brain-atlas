@@ -29,6 +29,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bimp_st.caste_de import major_cell_type  # noqa: E402
 from bimp_st.si_common import (  # noqa: E402
     CASTE_DIVERGING_CMAP,
     set_style,
@@ -116,7 +117,8 @@ def compute_matrix():
     X = X.toarray() if issparse(X) else np.asarray(X)
     expr = X > 0
     caste = A.obs["caste"].astype(str).values
-    mct = A.obs["major_cell_type"].astype(str).values
+    # The unresolved cluster is not counted as projection neurons.
+    mct = major_cell_type(A.obs)
     generic = A.obs["cell_type"].astype(str).values == "Kenyon cells"
     mat = pd.DataFrame(index=[NP[g] for g in present], columns=COLS, dtype=float)
     for ci, ct in enumerate(COLS):

@@ -5,13 +5,15 @@ The spatial counterpart of snrna_markers_top500.py: the groups are the hand-draw
 brain regions instead of snRNA cell types. Each region is compared with the cells
 of the same atlas that were traced and lie outside it.
 
-Expression is the Tangram projection of the snRNA reference onto every Xenium cell
-(combined corrected run, every reference gene and atlas cell; read from disk in
-row blocks).
-Only the 100 genes on the Xenium panel are MEASURED; every other gene is INFERRED
-from the snRNA reference through each cell's cell-type mapping. An inferred gene
-therefore says what the region's cell types express in snRNA, not an independent
-spatial observation, and each row is labelled Measured or Inferred.
+The 100 genes on the Xenium panel are MEASURED and scored on their Xenium
+counts (one normalize-total + log1p pass). Every other gene is INFERRED: each
+cell's expected reference expression under its Tangram cell-type probabilities
+(probabilities times the per-type mean of the square-rooted, total-normalised
+reference), from the canonical seed-42 mapping. The mapping's per-cell scale is
+not applied: it spans four orders of magnitude and a handful of cells would
+decide the ranking. An inferred gene says what the region's cell types express
+in snRNA, not an independent spatial observation. The two bases are different
+measurements; each row is labelled with its own.
 
 Regions (bimp_st.nine_region_common): the seven statistical regions plus the
 central complex, which is descriptive only. A cell that was never traced for a
@@ -40,6 +42,8 @@ import anndata as ad
 import h5py
 import numpy as np
 import pandas as pd
+import scanpy as sc
+import scipy.sparse as sp
 from anndata.io import read_elem
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font
@@ -49,7 +53,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tables_s1_s2 as t  # noqa: E402
 
 from bimp_st import nine_region_common as nr  # noqa: E402
-from bimp_st.paths import tangram_run_file  # noqa: E402
+from bimp_st.genes import read_panel_crosswalk  # noqa: E402
+from bimp_st.normalize import lognorm_once  # noqa: E402
+from bimp_st.paths import (  # noqa: E402
+    SN_COMBINED,
+    SPATIAL_COMBINED,
+    tangram_run_file,
+)
 
 N = 500
 BLOCK = 25_000
@@ -75,40 +85,100 @@ for i, r in enumerate(REGIONS):
     inn[i] = s.fillna(False).astype(bool).to_numpy()
 print({r: int(inn[i].sum()) for i, r in enumerate(REGIONS)}, flush=True)
 
-# stream X once: per-region sums and sums of squares, inside and among traced cells
 R = len(REGIONS)
-S = np.zeros((2 * R, n_genes))
-Q = np.zeros((2 * R, n_genes))
 M = np.vstack([inn, known])
-X = f["X"]
-for a in range(0, n_cells, BLOCK):
-    b = min(a + BLOCK, n_cells)
-    x = X[a:b].astype(np.float32)
-    m = M[:, a:b]
-    S += m @ x
-    Q += m @ (x * x)
-    print(f"  {b:,}/{n_cells:,}", flush=True)
-n1, nk = M[:R].sum(1), M[R:].sum(1)
-n0 = nk - n1
-m1, m0 = S[:R] / n1[:, None], (S[R:] - S[:R]) / n0[:, None]
-v1 = (Q[:R] - n1[:, None] * m1**2) / (n1[:, None] - 1)
-v0 = (Q[R:] - Q[:R] - n0[:, None] * m0**2) / (n0[:, None] - 1)
-pooled = np.sqrt(
-    (
-        (n1[:, None] - 1) * np.clip(v1, 0, None)
-        + (n0[:, None] - 1) * np.clip(v0, 0, None)
+
+
+def region_stats(blocks, n_cols):
+    """Cohen's d and group means per region, streaming (start, cells x genes)."""
+    S = np.zeros((2 * R, n_cols))
+    Q = np.zeros((2 * R, n_cols))
+    for a, x in blocks:
+        m = M[:, a : a + x.shape[0]]
+        S += m @ x
+        Q += m @ (x * x)
+        print(f"  {a + x.shape[0]:,}/{n_cells:,}", flush=True)
+    n1, nk = M[:R].sum(1), M[R:].sum(1)
+    n0 = nk - n1
+    m1, m0 = S[:R] / n1[:, None], (S[R:] - S[:R]) / n0[:, None]
+    v1 = (Q[:R] - n1[:, None] * m1**2) / (n1[:, None] - 1)
+    v0 = (Q[R:] - Q[:R] - n0[:, None] * m0**2) / (n0[:, None] - 1)
+    pooled = np.sqrt(
+        (
+            (n1[:, None] - 1) * np.clip(v1, 0, None)
+            + (n0[:, None] - 1) * np.clip(v0, 0, None)
+        )
+        / (n1[:, None] + n0[:, None] - 2)
+        + 1e-30
     )
-    / (n1[:, None] + n0[:, None] - 2)
-    + 1e-30
+    return (m1 - m0) / pooled, m1, m0
+
+
+# ---- inferred: cell-type probabilities x per-type mean reference expression ----
+with h5py.File(tangram_run_file("tangram.h5ad")) as h:
+    pred = read_elem(h["obsm/tangram_ct_pred"])
+types = list(pred.columns)
+P = pred.to_numpy(np.float64)
+assert P.shape[0] == n_cells and np.allclose(P.sum(1), 1, atol=1e-3)
+
+ref = ad.read_h5ad(SN_COMBINED)
+ref.X = ref.layers["counts"].copy() if "counts" in ref.layers else ref.X
+sc.pp.normalize_total(ref)
+rx = ref.X.copy()
+rx.data = np.sqrt(rx.data)
+ct = ref.obs["cell_type"].astype(str).to_numpy()
+member = sp.csr_matrix(np.array([ct == c for c in types], dtype=np.float64))
+size = np.asarray(member.sum(1)).ravel()
+assert size.sum() == ref.n_obs, "mapping and reference cell types differ"
+pos = {g.lower(): i for i, g in enumerate(ref.var_names)}
+cols = [pos[g.lower()] for g in gene_ids]
+total = np.asarray((member @ rx).todense())[:, cols]
+
+# the stored projection is scale x (P @ per-type SUM): check the inputs are its own
+scale = obs["tangram_map_scale"].to_numpy(np.float64)
+for a in (0, n_cells // 2, n_cells - 500):
+    old = f["X"][a : a + 500]
+    rec = (scale[a : a + 500, None] * P[a : a + 500]) @ total
+    assert np.abs(rec - old).max() <= 1e-4 * np.abs(old).max(), "inputs do not match"
+
+mean = total / size[:, None]
+tscore, m1, m0 = region_stats(
+    ((a, P[a : a + BLOCK] @ mean) for a in range(0, n_cells, BLOCK)), n_genes
 )
-tscore = (m1 - m0) / pooled  # Cohen's d
+
+# ---- measured: Xenium counts for the panel genes ----
+xen = ad.read_h5ad(SPATIAL_COMBINED)
+for k in ("slice_name", "cell_id"):
+    assert (xen.obs[k].astype(str).to_numpy() == obs[k].astype(str).to_numpy()).all()
+lognorm_once(xen)
+cw = read_panel_crosswalk()
+v43 = {a: b.lower() for a, b in zip(cw.np31_id, cw.v43_id, strict=True)}
+index = {g.lower(): i for i, g in enumerate(gene_ids)}
+probes = [
+    (i, index[v43[n.split("|")[0]]])
+    for i, n in enumerate(xen.var_names)
+    if v43.get(n.split("|")[0]) in index
+]
+src = [i for i, _ in probes]
+dst = [j for _, j in probes]
+assert len(set(dst)) == len(dst) == 100, f"{len(dst)} panel genes matched"
+dm, m1m, m0m = region_stats(
+    (
+        (a, xen.X[a : a + BLOCK][:, src].toarray().astype(np.float64))
+        for a in range(0, n_cells, BLOCK)
+    ),
+    len(src),
+)
+tscore[:, dst], m1[:, dst], m0[:, dst] = dm, m1m, m0m
 lfc = np.log2((m1 + PSEUDO) / (m0 + PSEUDO))
 
 s1 = t.build_s1(set(gene_ids))
 panel_ids = set(s1.v43_id)
 sym = {r.v43_id: r.symbol for r in s1.itertuples()}
 lk = pd.read_csv(t.LOOKUP, sep="\t").set_index("gene_id")
-measured = np.array([g in panel_ids for g in gene_ids])
+measured = np.zeros(n_genes, dtype=bool)
+measured[dst] = True
+assert all(g in panel_ids for g in gene_ids[measured])
 
 
 def annot(g):
@@ -162,7 +232,7 @@ readme = [
     ),
     (
         "Measured vs inferred",
-        "Only 100 genes are on the Xenium panel and were measured. "
+        "Only 100 genes are on the Xenium panel and were measured; they are scored on their Xenium counts. "
         "Every other gene is INFERRED: projected onto the spatial cells from the snRNA reference "
         "(Tangram), so it reflects what each region's cell types express in snRNA, not a direct spatial "
         "measurement. The Measured column is TRUE for measured genes and FALSE for inferred ones. The last tab ranks only the measured genes.",

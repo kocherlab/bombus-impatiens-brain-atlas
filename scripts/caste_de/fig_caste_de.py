@@ -108,8 +108,8 @@ KCS = [
     "Other Kenyon cells",
 ]
 # The reference cluster first annotated "Lateral projection neurons" (printed as
-# cluster_labels.UNRESOLVED_TYPE_NAME) is not drawn: its identity is unresolved
-# (decision 2026-11-24); its DE stays in Supplementary Data and fig:caste_de_volcanoes.
+# cluster_labels.UNRESOLVED_TYPE_NAME) is not drawn: its identity is unresolved;
+# its DE stays in Supplementary Data and fig:caste_de_volcanoes.
 PNS = ["Anterodorsal projection neurons"]
 A_ORDER = GLIA + KCS + PNS
 B_GROUPS = {
