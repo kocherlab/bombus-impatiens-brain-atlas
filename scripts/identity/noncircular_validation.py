@@ -1040,14 +1040,13 @@ def test_C(S, partitions):
         pairings[nm] = (t, t_xe_le, k, k_xe_le)
         sn_labels_for[nm] = lab
         per_gene[f"tau_sn_denovo_res{res}"] = t
-    # (ii) the prior pairing, reproduced like-for-like
+    # (ii) the prior pairing. Both arms use the joint clustering: `leiden_original`
+    # holds each brain's own cluster numbers, which do not correspond across brains.
     t_sn_maj, k_sn_maj = tau_for(E, smeta.major_cell_type.values)
     t_sn_fine, k_sn_fine = tau_for(E, smeta.cell_type.values)
-    if "leiden_original" in m.columns:
-        t_xe_orig, k_xe_orig = tau_for(Xa, m.leiden_original.values)
-        nm = "prior MAJOR (snRNA curated x Xenium leiden_original)"
-        pairings[nm] = (t_sn_maj, t_xe_orig, k_sn_maj, k_xe_orig)
-        sn_labels_for[nm] = smeta.major_cell_type.values
+    nm = "prior MAJOR (snRNA curated x Xenium leiden)"
+    pairings[nm] = (t_sn_maj, t_xe_le, k_sn_maj, k_xe_le)
+    sn_labels_for[nm] = smeta.major_cell_type.values
     nm = "prior FINE (snRNA curated fine x Xenium leiden)"
     pairings[nm] = (t_sn_fine, t_xe_le, k_sn_fine, k_xe_le)
     sn_labels_for[nm] = smeta.cell_type.values
@@ -1055,8 +1054,6 @@ def test_C(S, partitions):
     per_gene["tau_sn_curated_major"] = t_sn_maj
     per_gene["tau_sn_curated_fine"] = t_sn_fine
     per_gene["tau_xen_leiden"] = t_xe_le
-    if "leiden_original" in m.columns:
-        per_gene["tau_xen_leiden_original"] = t_xe_orig
     per_gene.to_csv(OUT / "testC_tau.csv", index=False)
 
     rows = []

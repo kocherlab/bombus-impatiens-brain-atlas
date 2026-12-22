@@ -161,15 +161,15 @@ The per-brain runs sit one level deeper, so from `pipelines/wholebrain/queen`
 or `pipelines/wholebrain/worker` the profile is `../../../config/profiles/local`.
 The analyses are Snakefiles of their own, run from `pipelines/analyses` with
 `-s region_relabel.smk` or `-s atlas_analyses.smk`. Without the data, a dry
-run of `combined_atlas`, `snrna_reference`, `maldi`, `subcellular` or
-`atlas_analyses.smk` (like `scripts/paper/Snakefile`) stops at the first missing
-input; one of `wholebrain/queen`, `wholebrain/worker`, `region_relabel.smk` or
+run of `combined_atlas`, `snrna_reference`, `maldi`, `subcellular`,
+`region_relabel.smk` or `atlas_analyses.smk` (like `scripts/paper/Snakefile`) stops at the first missing
+input; one of `wholebrain/queen`, `wholebrain/worker` or
 `scripts/gene_annotation/Snakefile` lists the jobs it would run, and running them
 needs the inputs.
 
 | Pipeline | Builds |
 |---|---|
-| `pipelines/snrna_reference` | the single-nucleus RNA-seq reference: QC, clustering, cell-type annotation |
+| `pipelines/snrna_reference` | a single-nucleus RNA-seq processing pipeline (QC, clustering, annotation); its settings differ from those of the atlas reference (see the Methods), which is distributed as a data object |
 | `pipelines/wholebrain` | per brain (`queen/`, `worker/`): Xenium crops, region labels, PASTE3 3D alignment, clustering |
 | `pipelines/combined_atlas` | both brains combined: clustering and the Tangram2 cell-type mapping |
 | `pipelines/analyses` | `region_relabel.smk`: region flags from the newest annotations and their dependents; `atlas_analyses.smk`: supplementary analyses (run with `-s`) |

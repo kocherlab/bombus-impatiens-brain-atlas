@@ -156,7 +156,7 @@ PANEL_SYMBOL = {
     "bimp_v4.3_006026": "furin-like protease 1",
     "bimp_v4.3_000756": "VAChT",
     "bimp_v4.3_009119": "nAChRα10-like",
-    "bimp_v4.3_006191": "GlyRα1",
+    "bimp_v4.3_006191": "GluClα",
     "bimp_v4.3_004045": "AChE",
     "bimp_v4.3_005730": "sNPF",
 }

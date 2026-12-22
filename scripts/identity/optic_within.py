@@ -1,6 +1,6 @@
 """Is there ANY optic identity structure WITHIN the optic lobe?
 
-WHY THIS EXISTS. ``scripts/reframe_optic_noncircular.py`` asked whether
+WHY THIS EXISTS. ``scripts/identity/optic_noncircular.py`` asked whether
 reference-defined optic markers separate optic anatomy from KENYON anatomy and
 got an AUROC far below chance (its abundance-matched null sat lower still),
 because Kenyon
@@ -139,7 +139,7 @@ heavy loop runs inside ``threadpool_limits(1)``. CSVs are written incrementally
 after each marker set so a silent death late in the sweep does not lose the
 earlier arms.
 
-Run:  PYTHONPATH=src .venv/bin/python scripts/reframe_optic_within.py
+Run:  PYTHONPATH=src .venv/bin/python scripts/identity/optic_within.py
 
 Outputs to results/reframe/optic_within/:
     arms.csv          one row per (marker set x substrate x contrast)

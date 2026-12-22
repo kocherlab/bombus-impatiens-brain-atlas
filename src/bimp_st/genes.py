@@ -12,7 +12,7 @@ GENE_SYMBOLS = {
     "bimp_v4.3_009307": "oct-β2R",
     "bimp_v4.3_005257": "FTZ-F1β",
     "bimp_v4.3_009612": "oct-β3R-like",
-    "bimp_v4.3_006191": "GlyRα1",
+    "bimp_v4.3_006191": "GluClα",
     "bimp_v4.3_004137": "HSP90",
     "bimp_v4.3_005222": "CaMKII",
     "bimp_v4.3_008309": "ERR1",

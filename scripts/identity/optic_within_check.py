@@ -24,7 +24,7 @@ spatial data or the anatomy labels. The separate ORACLE ceiling -- markers
 picked FOR their spatial discriminative ability -- is deliberately not
 reproduced here; it is circular by construction and is a ceiling, not evidence.
 
-    PYTHONPATH=src .venv/bin/python scripts/reframe_optic_within_check.py
+    PYTHONPATH=src .venv/bin/python scripts/identity/optic_within_check.py
 """
 
 from __future__ import annotations

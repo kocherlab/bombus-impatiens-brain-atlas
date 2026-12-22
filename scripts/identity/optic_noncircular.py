@@ -124,7 +124,7 @@ combined_clustered.h5ad (whose own ``tangram_cell_type`` is the stale permuted
 one) and not from the colfix object. The Xenium file is used only for raw
 counts, cell_area, brain, slice_name and the six hand-drawn anatomy flags.
 
-Run:  PYTHONPATH=src .venv/bin/python scripts/reframe_optic_noncircular.py
+Run:  PYTHONPATH=src .venv/bin/python scripts/identity/optic_noncircular.py
 
 Outputs to results/reframe/optic_noncircular/:
     summary.csv            one row per reported number, with its null

@@ -39,7 +39,7 @@ raw_extraction/
   adduct) that only give PASTE3 its features. It was built from
   `data/panel/_superseded/Bombus_MALDI_targets.tsv`, whose amidated and
   [M+Na]+/[M+K]+ masses are wrong and whose fragments are cut at every Lys/Arg
-  (README there). `data/panel/Bombus_MALDI_targets.tsv` has the recomputed
+  (README there; `_superseded/` is not part of the public repository). `data/panel/Bombus_MALDI_targets.tsv` has the recomputed
   masses (`fix_target_masses.py`). A spec built from it changes the alignment
   features, so using it means re-extracting both `.ibd` files and repeating
   steps 2 to 4 below, then re-pinning `ion_out.md5` and re-rendering the two

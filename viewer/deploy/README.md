@@ -33,7 +33,7 @@ README has the exact submission lines.
 4. **Histology** — `tools/histology_slurm/` (README there): the DAPI section stack, the stain
    composites, then the tile pyramid (a Slurm array, one task per brain).
 
-Copy results back with `rsync -rlt` (not `-a`: the cluster's directory modes fail on the Mac), and
+Copy results back with `rsync -rlt` (not `-a`: the cluster's directory modes fail on macOS), and
 copy the gene folder on its own: a whole-`pages/data` sync also brings back the cluster's
 `manifest.json` and wipes the names from step 3.
 
@@ -76,7 +76,7 @@ message otherwise. Run it by hand after the histology export, before copying any
 PYTHONPATH=src .venv/bin/python viewer/tools/check_histology.py --data viewer/pages/data [--json]
 ```
 
-## Things that have bitten
+## Pitfalls
 
 - **Never run `wrangler` from `viewer`.** With no config file it "auto-configures" the
   folder (writes `wrangler.jsonc`, adds itself to `package.json`) and starts deploying all of
@@ -149,10 +149,9 @@ the 8× set has 2.0 / 1.9 MB. Exact counts come from the overview alpha alone: q
 1. **Export** (Slurm, one task per section, day class, 4 cpu, 24 GB; measured peak 8.7 GB queen, 5 GB
    worker): `bash config/sbatch.sh viewer/tools/histology_slurm/05_tiles_native.sbatch`, with
    `DATA_REPO`, `ATLAS`, `PY` and either `DATA_OUT` or `HISTO` (read only) plus `NATIVE_OUT` set as
-   needed. Pass `ATLAS` explicitly: `env.sh` greps `TANGRAM_REL = "..."` from `viewer/export_data.py`,
-   where it is now an f-string, so the default comes out empty. The per-brain stretch (6 sample sections: ~50 min queen, ~27 min worker) is
+   needed. The per-brain stretch (6 sample sections: ~50 min queen, ~27 min worker) is
    computed once into `histo_tiles_native_stretch.json` by the first task of each brain, the other tasks
-   wait for it; then a section takes ~8 min (queen) or ~5 min (worker). With the stretch already cached, the 65-task array ran in 15 min wall (02:29-02:44, 2026-12-01; max 9 min, 5.8 GB per task).
+   wait for it; then a section takes ~8 min (queen) or ~5 min (worker). With the stretch already cached, the 65-task array runs in about 15 min.
 2. **Shard**: `python3 viewer/tools/shard_hq_tiles.py <data> --tiles-dir histo_tiles_native --prefix native`
    (`--dry-run` prints the plan and checks every tile without writing). Hosts are
    `https://bimp-st-tiles-native<n>.kocherlab.workers.dev/`; `cloudflare.sh` does not yet have a
@@ -181,12 +180,10 @@ section's own image inside the tile pass, so a section with DAPI-only tiles stil
 on show. `node viewer/test/stain-blend.mjs` checks both cases on synthetic tiles (saturated DAPI
 under two half-section stains) at every tile level.
 
-The export runs on Slurm (`tools/histology_slurm/03_tiles.sbatch`), but the cluster holds no
-Cloudflare credentials and no `wrangler`, so the upload (`cloudflare.sh`) is run from a machine with
-`npx wrangler login`, or on a compute node with an API token in `CLOUDFLARE_API_TOKEN`. The account's
-plan cannot be read from here; `npx wrangler whoami` and the dashboard show it.
+The export runs on Slurm (`tools/histology_slurm/03_tiles.sbatch`). The upload (`cloudflare.sh`) needs
+`npx wrangler login` or an API token in `CLOUDFLARE_API_TOKEN`.
 
-### Building and deploying the 8× DAPI tiles (not yet deployed; the export had not finished when this was written)
+### Building and deploying the 8× DAPI tiles
 
 Each step is a separate command; none of this touches the live `bimp-st-tiles` Worker or the 4× tiles.
 

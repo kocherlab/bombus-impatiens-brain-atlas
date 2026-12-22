@@ -1,6 +1,6 @@
 # `bimp_v43_gene_names.csv` — bee names, fly orthologs, search aliases
 
-One row per BIMP_v4.3 gene (11,046: every gene in the OGS v4.3 lookup and GTF). The web
+One row per BIMP_v4.3 gene (11,071: every gene in the OGS v4.3 lookup and GTF). The web
 atlas reads it through `viewer/gene_names.py`, so every gene is findable by its bee
 name, its *D. melanogaster* ortholog symbol and synonyms, and common names (mblk-1,
 Met/gce, ...). Built 2026-10-18 by `viewer/tools/gene_orthologs.py`; that file's

@@ -17,7 +17,9 @@ Monoisotopic masses come from the fragment sequence and its PTMs:
 
 The fragment list itself is unchanged: it cuts each precursor at every Lys and
 Arg, so a mature peptide with an internal basic residue (short neuropeptide F,
-SPSLRLRF-amide) is absent. See ``data/panel/_superseded/README.md``.
+SPSLRLRF-amide) is absent. See ``data/panel/_superseded/README.md``. That
+folder is not part of the public
+repository, so this script is kept there as a record.
 
     PYTHONPATH=src .venv/bin/python pipelines/maldi/raw_extraction/fix_target_masses.py
 """

@@ -143,6 +143,7 @@ def test_fig1_kc_box_is_tied_to_its_aligned_frame():
     import importlib
     import json
 
+    pytest.importorskip("scanpy")
     m = importlib.import_module("atlas.fig_atlas_overview")
     spec = json.loads((REPO / "scripts/atlas/fig1_kc_box.json").read_text())
     q = spec["queen"]

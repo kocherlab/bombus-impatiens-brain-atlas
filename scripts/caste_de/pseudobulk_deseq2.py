@@ -29,7 +29,7 @@ warnings.filterwarnings("ignore")
 ATLAS = SN_CB
 WORK_DIR = CASTE_DE_PSEUDOBULK_COARSE
 
-# The six central-brain libraries: trial t1/t2/t3 = three separate bees/caste.
+# The six central-brain libraries: trial t1/t2/t3 = three pools of two bees per caste.
 SAMPLES = [
     "BIMP_Queen_t1",
     "BIMP_Queen_t2",

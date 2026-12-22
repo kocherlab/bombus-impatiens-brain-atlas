@@ -197,7 +197,7 @@ def plot_panel_b(ax):
 def plot_panel_c(ax):
     s = pd.read_csv(NONCIRC / "testC_summary.csv")
     order = [
-        "prior MAJOR (snRNA curated x Xenium leiden_original)",
+        "prior MAJOR (snRNA curated x Xenium leiden)",
         "prior FINE (snRNA curated fine x Xenium leiden)",
         "de novo x de novo (snRNA leiden res 0.3)",
         "de novo x de novo (snRNA leiden res 0.5)",
