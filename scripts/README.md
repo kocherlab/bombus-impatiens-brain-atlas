@@ -126,6 +126,7 @@ Scripts no registered item uses are not part of this release.
 - `region_composition.py`: per-region composition on the exclusive `region_of` cell set and the regional vs caste contrast (`bimp_st.composition`) into `results/region_composition/`, read by panel C.
 - `fig_caste_comparison.py`: **`fig:caste_comparison`**, caste differences in composition.
 - `caste_vs_section_variation.py`: caste difference relative to section-to-section variation.
+- `photoreceptor_lamina_coverage.py`: does the caste difference in photoreceptor share track lamina coverage of the sections.
 
 ## caste_de/: `fig:caste_de`, snRNA caste DE, regional DE
 
@@ -168,6 +169,7 @@ the rest in `.venv`, both with `PYTHONPATH=src:scripts`):
 - `glia_composition_confound.py`: is pooled-glia DE explained by subtype composition.
 - `vgn_fat_body_origin.py`: where the queen Vgn reads come from.
 - `de_without_fat_body_nuclei.py`: caste DE refit without the 13 fat-body nuclei.
+- `trial_swap_degs.py` (`.venv-deseq2`): DEG counts with the caste labels of one trial pair swapped, the reference range for the observed count (`results/caste_de/trial_swap/`).
 - `cytoplasmic_axis_control.py` (`.venv-deseq2`): caste DE refit without mitochondrial-encoded and cytosolic ribosomal-protein genes, and with a per-sample mitochondrial (or cytoplasmic) read-share covariate against a seeded matched null (`results/caste_de_controls/cytoplasmic_axis/`).
 - `snrna_controls.py`: scCODA reference sensitivity, contamination and JH/ecdysone pathway controls.
 - `si_caste_de_volcanoes.py`: Supplementary figure `fig:caste_de_volcanoes`.
@@ -188,6 +190,7 @@ across lists; its tables feed `snrna_controls.py`).
 - `tk_shift_battery.py`: the Tk compartment-shift battery on the nine-region flags.
 - `tk_detection_sensitivity.py`: panel-wide specificity and detection controls for the Tk shift.
 - `tk_optic_carryover.py`: is the queen optic-lobe Tk signal Kenyon-cell carryover.
+- `sweep_si_ol_prevalence.py`: optic-lobe library depth and prevalence tilt by caste (`fig:neuropeptide_landscape` caption).
 - `maldi_bin_pixel_noise.py`: relative standard error of a MALDI bin mean against its pixel count; derives and checks `bimp_st.maldi.MIN_BIN_PIXELS` (the minimum-pixel rule of the MALDI maps).
 - `maldi_imzml_header_summary.py`: what the exported MALDI imzML files record (scan-polarity tags, m/z span, pixel size); source of the m/z span in the Methods.
 
@@ -227,6 +230,7 @@ across lists; its tables feed `snrna_controls.py`).
 - `tables_s1_s2.py`: Tables S1 (panel key) and S2 (snRNA annotations).
 - `genome_dmel_orthologs.py`: genome-wide reciprocal-best-hit orthologs.
 - `genome_assembly_stats.py`: BIMP_v4 assembly statistics (scaffolds, contigs, joins); `run_genome_busco.sh` adds a genome-mode BUSCO.
+- `compare_assemblies.py`: contiguity and completeness of BIMP_v4 next to the earlier *B. impatiens* assemblies.
 - `longest_isoform_proteins.py`, `run_annotation_busco.sh`: BUSCO 6.0.0 of the v4.3 annotation (Methods); env `config/envs/busco.yml`.
 - `isoseq_barcode_species.py`: which Iso-Seq barcodes are *B. impatiens* (k-mer check).
 - `Snakefile`: the genome rules (assembly and EGAPx provenance: Methods, "Genome assembly" and "Genome annotation").
