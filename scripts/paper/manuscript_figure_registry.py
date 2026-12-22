@@ -305,13 +305,6 @@ _SI = [
         "scripts/atlas/si_mosaicfield.py",
         PDF,
     ),
-    Figure(
-        "kc_projection_null",
-        "fig:kc_projection_null",
-        "si",
-        "scripts/kenyon/si_kc_projection_null.py",
-        PDF,
-    ),
     # Region x region Bray-Curtis beta diversity (si_hill_diversity.py).
     Figure(
         "beta_diversity",

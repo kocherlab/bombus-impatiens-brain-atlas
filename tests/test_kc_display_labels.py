@@ -55,8 +55,3 @@ def test_volcano_names():
         "Class II",
         "Other Kenyon cells",
     ]
-
-
-def test_projection_null_legend():
-    m = pytest.importorskip("kenyon.si_kc_projection_null")
-    assert [m.TLAB[t] for t in m.TYPES] == FIVE[:4]
